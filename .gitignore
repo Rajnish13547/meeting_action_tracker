@@ -30,3 +30,9 @@ Thumbs.db
 *.tmp
 .vscode/
 .idea/
+
+# Local documents kept out of the repository
+submission/
+/*.pdf
+/*.docx
+/*.html

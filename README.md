@@ -6,6 +6,20 @@ meetings on a common calendar, assign tasks to attendees, and track task status.
 > **Names are not secure authentication.** Anyone can type any name, and the creator and assignee
 > restrictions rely on that trust. Use MAT only with a trusted group and no sensitive data.
 
+## Live demo
+
+- Application: <https://meeting-action-tracker-9p86.onrender.com>
+- Backend API: <https://meeting-action-tracker-api.onrender.com> ([documentation](https://meeting-action-tracker-api.onrender.com/docs))
+
+Both are hosted on Render. The backend's free tier sleeps when idle, so the first request can take
+about a minute, and **all hosted data is reset** when it sleeps, restarts, or is redeployed.
+
+## How it was built
+
+Spec-driven development with [GitHub Spec Kit](https://github.com/github/spec-kit), using
+**Claude Code** (Anthropic) as the AI coding agent: constitution, specification, plan, tasks, then
+implementation.
+
 ## What you can do
 
 - Enter a name. Names that differ only in capital letters or spacing are the same person.

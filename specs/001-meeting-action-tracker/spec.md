@@ -10,6 +10,9 @@
 shared calendar, meeting creation, meeting details, tasks, My Tasks, Previous Meetings, a shared
 workspace, navigation, and responsive design.
 
+**Source documents**: [requirements](../../docs/Meeting-Action-Tracker-BRD.docx) and
+[mockup](../../docs/meeting-action-tracker-mockup.html).
+
 **Governed by**: the project constitution (business rules BR-01 to BR-13).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -268,8 +271,8 @@ touch only, and once on a desktop screen.
 #### Shared workspace and feedback
 
 - **FR-028**: All people, meetings, attendees, tasks, and statuses MUST be held in one central,
-  shared workspace that is retained when sessions end and when the system restarts. Data kept only
-  on a person's device MUST NOT be the source of any of it.
+  shared workspace that is retained when sessions end, for as long as the system keeps running. A
+  restart clears it. Data kept only on a person's device MUST NOT be the source of any of it.
 - **FR-029**: A saved change MUST be visible to other sessions and devices the next time they open
   or reload the relevant screen.
 - **FR-030**: Every business rule MUST be enforced by the shared system itself, not only by what a
@@ -326,6 +329,7 @@ touch only, and once on a desktop screen.
 
 ## Assumptions
 
+- This is a demo: stored data does not need to survive a restart of the system.
 - MAT serves a small, trusted group. Name entry is not secure authentication: anyone can type any
   name, and creator and assignee restrictions rely on that trust.
 - Meetings have a date but no time of day, duration, or location. The calendar week starts on

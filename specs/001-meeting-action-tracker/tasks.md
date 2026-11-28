@@ -392,3 +392,16 @@ each story, or one takes US2 and US3 while the other takes US4.
 - [X] T145 Replace unmeasurable appearance wording in `specs/001-meeting-action-tracker/spec.md` with measurable values and test them in `frontend/src/styles/tokens.test.ts` per FR-034 (partial)
 - [X] T146 Type-check backend tests and migrations in `backend/pyproject.toml` and update the commands in `README.md`, `specs/001-meeting-action-tracker/quickstart.md`, and `specs/001-meeting-action-tracker/plan.md` per Constitution X (partial)
 - [X] T147 Remove the temporary Sync Impact Report comment from `.specify/memory/constitution.md` per Constitution "Governance" (partial)
+
+---
+
+## Phase 10: In-memory storage and Vercel deployment
+
+- [ ] T148 Replace the SQLite store with `backend/app/core/store.py`, dataclass entities, repositories, and a locking unit of work with `read()` and `write()`; remove SQLAlchemy, Alembic, and `backend/migrations/` per constitution IV and data-model.md
+- [ ] T149 Remove the 409 and 503 responses and handlers, and regenerate `frontend/src/api/schema.d.ts`, per contracts/openapi.yaml
+- [ ] T150 Allow configured frontend origins (`MAT_CORS_ORIGINS`) in `backend/app/main.py`, with tests, per research.md section 17
+- [ ] T151 Move backend tests to the in-memory store, adding rollback, ID, restart, and competing-write tests in `backend/tests/store/`
+- [ ] T152 Seed volume data through the API in `backend/scripts/seed_volume.py` per quickstart.md scenario 8
+- [ ] T153 Add `frontend/vercel.json` and update `README.md` for in-memory data and Vercel and Render deployment per plan.md "Deployment"
+- [ ] T154 Run all automated checks and the volume check on the new store
+

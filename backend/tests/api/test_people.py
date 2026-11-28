@@ -3,8 +3,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.store import Store
 from tests.helpers import assert_error, row_counts
 
 
@@ -21,7 +21,7 @@ def test_new_name_is_recorded(client: TestClient) -> None:
 
 @pytest.mark.parametrize("spelling", ["rahul", "  RAHUL ", "Rahul"])
 def test_known_name_returns_the_first_saved_spelling(
-    client: TestClient, session_factory: sessionmaker[Session], spelling: str
+    client: TestClient, store: Store, spelling: str
 ) -> None:
     first = enter(client, "Rahul").json()
 
@@ -29,7 +29,7 @@ def test_known_name_returns_the_first_saved_spelling(
 
     assert response.status_code == 200
     assert response.json() == first
-    assert row_counts(session_factory)[0] == 1
+    assert row_counts(store)[0] == 1
 
 
 def test_repeated_spaces_match(client: TestClient) -> None:
@@ -54,20 +54,20 @@ def test_special_characters_are_saved_intact(client: TestClient, name: str) -> N
     ],
 )
 def test_bad_name_is_rejected_and_nothing_saved(
-    client: TestClient, session_factory: sessionmaker[Session], name: str, code: str
+    client: TestClient, store: Store, name: str, code: str
 ) -> None:
     assert_error(enter(client, name), 422, code, "name")
-    assert row_counts(session_factory) == (0, 0, 0, 0)
+    assert row_counts(store) == (0, 0, 0, 0)
 
 
 @pytest.mark.parametrize(
     "payload", [{}, {"name": 5}, {"name": None}, {"name": "A", "role": "admin"}]
 )
 def test_bad_request_shape_is_rejected(
-    client: TestClient, session_factory: sessionmaker[Session], payload: dict[str, Any]
+    client: TestClient, store: Store, payload: dict[str, Any]
 ) -> None:
     assert_error(client.post("/api/people", json=payload), 422, "VALIDATION_ERROR")
-    assert row_counts(session_factory) == (0, 0, 0, 0)
+    assert row_counts(store) == (0, 0, 0, 0)
 
 
 def test_malformed_json_is_rejected(client: TestClient) -> None:

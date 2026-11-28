@@ -1,66 +1,56 @@
+from collections import Counter
+from collections.abc import Iterable, Sequence
 from datetime import date
 
-from sqlalchemy import ColumnElement, Select, func, or_, select
-from sqlalchemy.orm import Session, aliased, contains_eager, joinedload, selectinload
-
-from app.models import Attendance, Meeting, Person, Task
+from app.core.store import Store
+from app.models import Meeting, Person
 
 
 class MeetingRepository:
-    def __init__(self, session: Session) -> None:
-        self._session = session
+    def __init__(self, store: Store) -> None:
+        self._store = store
 
-    def add(self, meeting: Meeting) -> None:
-        """Save a new meeting together with its attendances."""
-        self._session.add(meeting)
-        self._session.flush()
-
-    def get_with_details(self, meeting_id: int) -> Meeting | None:
-        """The meeting with its creator, attendees, tasks, and assignees."""
-        statement = (
-            select(Meeting)
-            .where(Meeting.id == meeting_id)
-            .options(
-                joinedload(Meeting.creator),
-                selectinload(Meeting.attendances).joinedload(Attendance.person),
-                selectinload(Meeting.tasks).joinedload(Task.assignee),
-            )
-            .execution_options(populate_existing=True)
+    def add(
+        self, title: str, meeting_date: date, creator: Person, attendees: Sequence[Person]
+    ) -> Meeting:
+        tables = self._store.tables
+        tables.last_meeting_id += 1
+        meeting = Meeting(
+            id=tables.last_meeting_id,
+            title=title,
+            meeting_date=meeting_date,
+            creator=creator,
+            attendees=tuple(attendees),
         )
-        return self._session.scalars(statement).one_or_none()
+        tables.meetings[meeting.id] = meeting
+        return meeting
+
+    def get(self, meeting_id: int) -> Meeting | None:
+        return self._store.tables.meetings.get(meeting_id)
 
     def list_between(self, first: date, last: date) -> list[tuple[Meeting, int]]:
-        """Meetings in the inclusive range with their creators and task counts."""
-        statement = self._summaries(Meeting.meeting_date.between(first, last)).order_by(
-            Meeting.meeting_date, Meeting.id
+        """Meetings in the inclusive range with their task counts, oldest first."""
+        found = (
+            meeting
+            for meeting in self._store.tables.meetings.values()
+            if first <= meeting.meeting_date <= last
         )
-        return self._rows(statement)
+        return self._with_task_counts(sorted(found, key=_date_then_id))
 
     def list_previous(self, name_key: str, before: date) -> list[tuple[Meeting, int]]:
         """Meetings dated before ``before`` that the person created or attends, newest first."""
-        attendee = aliased(Person)
-        attended = (
-            select(Attendance.meeting_id)
-            .join(attendee, Attendance.person_id == attendee.id)
-            .where(attendee.name_key == name_key)
+        found = (
+            meeting
+            for meeting in self._store.tables.meetings.values()
+            if meeting.meeting_date < before
+            and any(person.name_key == name_key for person in (meeting.creator, *meeting.attendees))
         )
-        statement = self._summaries(
-            Meeting.meeting_date < before,
-            or_(Person.name_key == name_key, Meeting.id.in_(attended)),
-        ).order_by(Meeting.meeting_date.desc(), Meeting.id.desc())
-        return self._rows(statement)
+        return self._with_task_counts(sorted(found, key=_date_then_id, reverse=True))
 
-    @staticmethod
-    def _summaries(*conditions: ColumnElement[bool]) -> Select[Meeting, int]:
-        """One row per matching meeting: the meeting, its creator, and its task count."""
-        return (
-            select(Meeting, func.count(Task.id))
-            .join(Meeting.creator)
-            .outerjoin(Task, Task.meeting_id == Meeting.id)
-            .options(contains_eager(Meeting.creator))
-            .where(*conditions)
-            .group_by(Meeting.id)
-        )
+    def _with_task_counts(self, meetings: Iterable[Meeting]) -> list[tuple[Meeting, int]]:
+        counts = Counter(task.meeting_id for task in self._store.tables.tasks.values())
+        return [(meeting, counts[meeting.id]) for meeting in meetings]
 
-    def _rows(self, statement: Select[Meeting, int]) -> list[tuple[Meeting, int]]:
-        return [(meeting, count) for meeting, count in self._session.execute(statement)]
+
+def _date_then_id(meeting: Meeting) -> tuple[date, int]:
+    return meeting.meeting_date, meeting.id

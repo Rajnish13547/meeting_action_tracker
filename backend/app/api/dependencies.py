@@ -1,13 +1,12 @@
 """Request wiring: the only module that constructs repositories and services."""
 
-from collections.abc import Iterator
 from typing import Annotated
 from urllib.parse import unquote
 
 from fastapi import Depends, Header, Request
-from sqlalchemy.orm import Session
 
 from app.core.errors import invalid_field
+from app.core.store import Store
 from app.core.unit_of_work import UnitOfWork
 from app.repositories.meeting_repository import MeetingRepository
 from app.repositories.person_repository import PersonRepository
@@ -17,13 +16,12 @@ from app.services.person_service import PersonService
 from app.services.task_service import TaskService
 
 
-def get_session(request: Request) -> Iterator[Session]:
-    with request.app.state.session_factory() as session:
-        yield session
+def get_store(request: Request) -> Store:
+    store: Store = request.app.state.store
+    return store
 
 
-# "function" scope closes the session before the response is sent, releasing its connection.
-SessionDep = Annotated[Session, Depends(get_session, scope="function")]
+StoreDep = Annotated[Store, Depends(get_store)]
 
 
 def get_acting_name(
@@ -47,18 +45,18 @@ def get_acting_name(
 ActingName = Annotated[str, Depends(get_acting_name)]
 
 
-def get_person_service(session: SessionDep) -> PersonService:
-    return PersonService(PersonRepository(session), UnitOfWork(session))
+def get_person_service(store: StoreDep) -> PersonService:
+    return PersonService(PersonRepository(store), UnitOfWork(store))
 
 
-def get_meeting_service(session: SessionDep) -> MeetingService:
+def get_meeting_service(store: StoreDep) -> MeetingService:
     return MeetingService(
-        MeetingRepository(session), PersonRepository(session), UnitOfWork(session)
+        MeetingRepository(store), PersonRepository(store), TaskRepository(store), UnitOfWork(store)
     )
 
 
-def get_task_service(session: SessionDep) -> TaskService:
-    return TaskService(TaskRepository(session), MeetingRepository(session), UnitOfWork(session))
+def get_task_service(store: StoreDep) -> TaskService:
+    return TaskService(TaskRepository(store), MeetingRepository(store), UnitOfWork(store))
 
 
 PersonServiceDep = Annotated[PersonService, Depends(get_person_service)]

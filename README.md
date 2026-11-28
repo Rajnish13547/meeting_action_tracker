@@ -11,8 +11,9 @@ meetings on a common calendar, assign tasks to attendees, and track task status.
 - Application: <https://meeting-action-tracker-9p86.onrender.com>
 - Backend API: <https://meeting-action-tracker-api.onrender.com> ([documentation](https://meeting-action-tracker-api.onrender.com/docs))
 
-Both are hosted on Render. The backend's free tier sleeps when idle, so the first request can take
-about a minute, and **all hosted data is reset** when it sleeps, restarts, or is redeployed.
+**Data is held in the backend's memory and is lost when the server restarts.** Render's free tier
+sleeps when idle, so the first request can be slow (about a minute) and the data will have been
+reset.
 
 ## How it was built
 
@@ -47,7 +48,6 @@ Backend:
 cd backend
 uv sync
 cp .env.example .env
-uv run alembic upgrade head
 uv run uvicorn app.main:app --port 8000
 ```
 
@@ -62,8 +62,7 @@ npm run dev
 
 Open <http://localhost:5173>.
 
-Data is saved in `backend/data/mat.db` and stays there when the backend restarts. To back it up, stop
-the backend and copy that file.
+There is no database: data stays in the backend's memory until the backend stops.
 
 ### If a port is already in use
 
@@ -74,11 +73,33 @@ the frontend, run `npm run dev -- --port <port>`.
 
 | Variable | Where | Default | Purpose |
 |----------|-------|---------|---------|
-| `MAT_DATABASE_URL` | `backend/.env` | `sqlite:///./data/mat.db` | Database file; relative paths start at `backend/` |
+| `MAT_CORS_ORIGINS` | `backend/.env` | empty | Frontend addresses allowed to call the API directly, comma-separated |
 | `MAT_PROXY_TARGET` | `frontend/.env` | `http://127.0.0.1:8000` | Where the frontend server forwards `/api` |
 | `VITE_API_BASE_URL` | `frontend/.env` | `/api` | Address the browser uses for the API |
 
-Cross-origin requests are not enabled, so keep the API under the same address as the frontend.
+## Deployment
+
+**Backend on Render** (Web Service, Python):
+
+| Setting | Value |
+|---------|-------|
+| Root directory | `backend` |
+| Build command | `uv sync --frozen --no-dev` |
+| Start command | `uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1` |
+| `PYTHON_VERSION` | `3.12.11` |
+| `MAT_CORS_ORIGINS` | The frontend address, such as `https://<project>.vercel.app` |
+
+Keep one worker: each process would hold its own data.
+
+**Frontend on Vercel:**
+
+| Setting | Value |
+|---------|-------|
+| Root directory | `frontend` |
+| Framework preset | Vite (build `npm run build`, output `dist`) |
+| `VITE_API_BASE_URL` | `https://<backend>.onrender.com/api` |
+
+`VITE_API_BASE_URL` is read when the site is built, so redeploy after changing it.
 
 ### Using a second device
 
@@ -113,7 +134,7 @@ Every error has the shape `{"error": {"code", "message", "details"}}`.
 ## Development
 
 ```text
-backend/app/   api (controllers) → services (rules) → repositories → SQLite
+backend/app/   api (controllers) → services (rules) → repositories → in-memory store
 frontend/src/  features (screens) → api (the only HTTP code) → backend
 ```
 
@@ -131,21 +152,18 @@ npm run lint && npm run format:check && npm run typecheck && npm run build
 npm run gen:api:check   # backend must be running
 ```
 
-After changing the API, run `npm run gen:api` in `frontend/` with the backend running. A change to the
-database needs a new Alembic migration in `backend/migrations/versions/`.
+After changing the API, run `npm run gen:api` in `frontend/` with the backend running.
 
 ### Volume test
 
-Use a separate database, so that everyday data is untouched:
+Start a fresh backend, fill it through the API, then load it. Restart the backend to clear it.
 
 ```bash
 # in backend/
-export MAT_DATABASE_URL=sqlite:///./data/volume.db
-uv run alembic upgrade head
-uv run python -m scripts.seed_volume --meetings 500 --tasks 2000
 uv run uvicorn app.main:app --port 8000
-# in another terminal, in backend/ (runs for five minutes)
+# in another terminal, in backend/ (the load check runs for five minutes)
+uv run python -m scripts.seed_volume --meetings 500 --tasks 2000
 uv run python -m scripts.load_check --people 50
 ```
 
-The specification, plan, and tasks are in [specs/001-meeting-action-tracker/](specs/001-meeting-action-tracker/).
+The specification, plan, and tasks are in [specs/001-meeting-action-tracker/](specs/001-meeting-action-tracker/). The requirements document and mockup are in [docs/](docs/).

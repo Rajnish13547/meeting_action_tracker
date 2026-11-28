@@ -1,5 +1,6 @@
 """What services return. Entities stay inside the service and repository layers."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -60,28 +61,25 @@ def person_view(person: Person) -> PersonView:
 
 
 def task_view(task: Task, actor: Actor) -> TaskView:
-    """Requires ``task.assignee`` to be loaded."""
     return TaskView(
         id=task.id,
         meeting_id=task.meeting_id,
         title=task.title,
         assignee=person_view(task.assignee),
-        status=TaskStatus(task.status),
+        status=task.status,
         can_change_status=task.assignee.name_key == actor.key,
     )
 
 
-def my_task_view(task: Task, actor: Actor) -> MyTaskView:
-    """Requires ``task.assignee`` and ``task.meeting`` to be loaded."""
+def my_task_view(task: Task, meeting: Meeting, actor: Actor) -> MyTaskView:
     return MyTaskView(
         task=task_view(task, actor),
-        meeting_title=task.meeting.title,
-        meeting_date=task.meeting.meeting_date,
+        meeting_title=meeting.title,
+        meeting_date=meeting.meeting_date,
     )
 
 
 def meeting_summary(meeting: Meeting, task_count: int) -> MeetingSummaryView:
-    """Requires ``meeting.creator`` to be loaded."""
     return MeetingSummaryView(
         id=meeting.id,
         title=meeting.title,
@@ -91,14 +89,13 @@ def meeting_summary(meeting: Meeting, task_count: int) -> MeetingSummaryView:
     )
 
 
-def meeting_view(meeting: Meeting, actor: Actor) -> MeetingView:
-    """Requires the creator, attendees, tasks, and assignees to be loaded."""
+def meeting_view(meeting: Meeting, tasks: Sequence[Task], actor: Actor) -> MeetingView:
     return MeetingView(
         id=meeting.id,
         title=meeting.title,
         date=meeting.meeting_date,
         created_by=person_view(meeting.creator),
-        attendees=tuple(person_view(item.person) for item in meeting.attendances),
-        tasks=tuple(task_view(task, actor) for task in meeting.tasks),
+        attendees=tuple(person_view(person) for person in meeting.attendees),
+        tasks=tuple(task_view(task, actor) for task in tasks),
         can_manage_tasks=meeting.creator.name_key == actor.key,
     )

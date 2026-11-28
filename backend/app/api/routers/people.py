@@ -14,7 +14,7 @@ router = APIRouter(tags=["people"])
     summary="Record an entered name and return its saved spelling",
     responses={
         201: {"model": Person, "description": "The name was recorded"},
-        **error_responses(409, 422, 503),
+        **error_responses(422),
     },
 )
 def enter_name(body: PersonCreate, response: Response, service: PersonServiceDep) -> Person:

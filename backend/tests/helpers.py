@@ -1,13 +1,14 @@
-"""Request helpers and direct database access for arranging and checking test data."""
+"""Request helpers and direct store access for arranging and checking test data."""
 
 from typing import Any
 
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, sessionmaker
 
-from app.models import Attendance, Meeting, Person, Task
+from app.core.store import Store
+from app.core.unit_of_work import UnitOfWork
+from app.domain.status import TaskStatus
+from app.repositories.task_repository import TaskRepository
 from tests.conftest import as_person
 
 
@@ -34,27 +35,23 @@ def person_id(meeting: dict[str, Any], name: str) -> int:
 
 
 def insert_task(
-    factory: sessionmaker[Session],
+    store: Store,
     meeting_id: int,
     assignee_id: int,
     title: str = "Prepare presentation",
     status: str = "TODO",
 ) -> int:
-    with factory() as session:
-        task = Task(meeting_id=meeting_id, assignee_id=assignee_id, title=title, status=status)
-        session.add(task)
-        session.commit()
-        return task.id
+    with UnitOfWork(store).write():
+        assignee = store.tables.people[assignee_id]
+        task = TaskRepository(store).add(meeting_id, title, assignee, TaskStatus(status))
+    return task.id
 
 
-def row_counts(factory: sessionmaker[Session]) -> tuple[int, int, int, int]:
+def row_counts(store: Store) -> tuple[int, int, int, int]:
     """(people, meetings, attendances, tasks)"""
-    with factory() as session:
-        counts = [
-            session.scalar(select(func.count()).select_from(model)) or 0
-            for model in (Person, Meeting, Attendance, Task)
-        ]
-    return counts[0], counts[1], counts[2], counts[3]
+    tables = store.tables
+    attendances = sum(len(meeting.attendees) for meeting in tables.meetings.values())
+    return len(tables.people), len(tables.meetings), attendances, len(tables.tasks)
 
 
 def assert_error(response: Response, status: int, code: str, field: str | None = None) -> None:

@@ -4,12 +4,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.store import Store
 from tests.conftest import as_person
 from tests.helpers import assert_error, create_meeting, insert_task, person_id
 
-Factory = sessionmaker[Session]
 STATUSES = ["TODO", "IN_PROGRESS", "COMPLETED"]
 
 
@@ -19,8 +18,8 @@ def meeting(client: TestClient) -> dict[str, Any]:
 
 
 @pytest.fixture
-def task_id(session_factory: Factory, meeting: dict[str, Any]) -> int:
-    return insert_task(session_factory, meeting["id"], person_id(meeting, "Rahul"))
+def task_id(store: Store, meeting: dict[str, Any]) -> int:
+    return insert_task(store, meeting["id"], person_id(meeting, "Rahul"))
 
 
 def set_status(client: TestClient, task_id: int, status: Any, actor: str = "Rahul") -> Response:
@@ -55,9 +54,9 @@ def test_assignee_is_recognised_by_the_name_rule(client: TestClient, task_id: in
 
 
 def test_creator_can_change_a_task_assigned_to_themselves(
-    client: TestClient, session_factory: Factory, meeting: dict[str, Any]
+    client: TestClient, store: Store, meeting: dict[str, Any]
 ) -> None:
-    own = insert_task(session_factory, meeting["id"], person_id(meeting, "Sheba"), "Own")
+    own = insert_task(store, meeting["id"], person_id(meeting, "Sheba"), "Own")
 
     assert set_status(client, own, "COMPLETED", actor="Sheba").status_code == 200
 

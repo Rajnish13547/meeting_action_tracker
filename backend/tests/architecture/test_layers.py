@@ -12,13 +12,13 @@ WEB = ("fastapi", "starlette", "app.api", "app.schemas")
 
 # directory or file -> module prefixes it must not import
 RULES: dict[str, tuple[str, ...]] = {
-    "api/routers": ("app.repositories", "app.models", "sqlalchemy", "app.core.database"),
-    "api/mappers.py": ("app.repositories", "app.models", "sqlalchemy", "app.core.database"),
-    "services": (*WEB, "sqlalchemy"),
+    "api/routers": ("app.repositories", "app.models", "app.core.store"),
+    "api/mappers.py": ("app.repositories", "app.models", "app.core.store"),
+    "services": (*WEB, "app.core.store"),
     "repositories": (*WEB, "app.services"),
-    "domain": (*WEB, "sqlalchemy", "app.services", "app.repositories", "app.models"),
+    "domain": (*WEB, "app.core.store", "app.services", "app.repositories", "app.models"),
     "models": (*WEB, "app.services", "app.repositories"),
-    "schemas": ("app.repositories", "app.services", "app.models", "sqlalchemy"),
+    "schemas": ("app.repositories", "app.services", "app.models", "app.core.store"),
 }
 
 

@@ -4,11 +4,9 @@ version = "1.0.0"
 description = "Meeting Action Tracker API"
 requires-python = ">=3.12"
 dependencies = [
-    "alembic==1.20.1",
     "fastapi==0.165.0",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
-    "sqlalchemy==2.1.9",
     "uvicorn==0.54.0",
 ]
 
@@ -40,5 +38,5 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["app", "scripts", "tests", "migrations"]
+files = ["app", "scripts", "tests"]
 plugins = ["pydantic.mypy"]

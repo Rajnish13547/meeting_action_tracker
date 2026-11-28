@@ -15,7 +15,7 @@ router = APIRouter(tags=["meetings"])
     "/meetings",
     operation_id="listMeetings",
     summary="All meetings in a date range, for the shared calendar",
-    responses=error_responses(422, 503),
+    responses=error_responses(422),
 )
 def list_meetings(
     acting_name: ActingName,
@@ -31,7 +31,7 @@ def list_meetings(
     operation_id="createMeeting",
     summary="Create a meeting; the current name becomes its creator",
     status_code=status.HTTP_201_CREATED,
-    responses=error_responses(409, 422, 503),
+    responses=error_responses(422),
 )
 def create_meeting(
     body: MeetingCreate,
@@ -48,7 +48,7 @@ def create_meeting(
     "/meetings/{meetingId}",
     operation_id="getMeeting",
     summary="Meeting details with attendees and tasks",
-    responses=error_responses(404, 422, 503),
+    responses=error_responses(404, 422),
 )
 def get_meeting(
     meeting_id: MeetingIdPath, acting_name: ActingName, service: MeetingServiceDep
@@ -60,7 +60,7 @@ def get_meeting(
     "/previous-meetings",
     operation_id="listPreviousMeetings",
     summary="Past meetings the current person attends or created",
-    responses=error_responses(422, 503),
+    responses=error_responses(422),
 )
 def list_previous_meetings(
     acting_name: ActingName,

@@ -198,3 +198,12 @@ the backend that reuses idle connections would need the same care, or a longer s
 Screens opened during runs 1 and 2 (calendar, My Tasks, Previous Meetings, meeting details) each
 showed their content in under 0.3 seconds on the same machine.
 
+## Results after the move to in-memory storage (2026-11-28)
+
+| Check | Result |
+|-------|--------|
+| Automated checks | Pass: 256 backend and 113 frontend tests; lint, format, type checks, and build |
+| Scenario 8, 500 meetings, 2,000 tasks, 50 people, 300 s | Pass: 3,049 requests, no errors; 95th percentile 11 ms reads, 10 ms writes |
+| Demo walkthrough with frontend and backend on separate addresses (CORS), Chrome and Firefox | Pass: 8 checks, run locally |
+
+Screens were not opened by hand against the volume data in this run.

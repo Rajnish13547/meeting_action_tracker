@@ -13,7 +13,7 @@ def ensure_person(people: PersonRepository, name: Actor) -> tuple[Person, bool]:
     existing = people.get_by_key(name.key)
     if existing:
         return existing, False
-    return people.add(Person(name=name.name, name_key=name.key)), True
+    return people.add(name.name, name.key), True
 
 
 class PersonService:

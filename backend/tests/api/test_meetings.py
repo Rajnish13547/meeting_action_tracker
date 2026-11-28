@@ -2,8 +2,8 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.store import Store
 from tests.conftest import as_person
 from tests.helpers import assert_error, create_meeting, insert_task, person_id, row_counts
 
@@ -106,7 +106,7 @@ def test_first_saved_spelling_is_used_everywhere(client: TestClient) -> None:
 )
 def test_invalid_meeting_is_rejected_and_nothing_saved(
     client: TestClient,
-    session_factory: sessionmaker[Session],
+    store: Store,
     changes: dict[str, Any],
     code: str,
     field: str,
@@ -116,7 +116,7 @@ def test_invalid_meeting_is_rejected_and_nothing_saved(
     response = client.post("/api/meetings", json=payload, headers=as_person("Sheba"))
 
     assert_error(response, 422, code, field)
-    assert row_counts(session_factory) == (0, 0, 0, 0)
+    assert row_counts(store) == (0, 0, 0, 0)
 
 
 @pytest.mark.parametrize(
@@ -139,7 +139,7 @@ def test_invalid_meeting_is_rejected_and_nothing_saved(
 )
 def test_every_meeting_operation_needs_a_valid_name(
     client: TestClient,
-    session_factory: sessionmaker[Session],
+    store: Store,
     method: str,
     url: str,
     headers: dict[str, str],
@@ -148,7 +148,7 @@ def test_every_meeting_operation_needs_a_valid_name(
     body = VALID if method == "POST" else None
 
     assert_error(client.request(method, url, json=body, headers=headers), 422, code)
-    assert row_counts(session_factory) == (0, 0, 0, 0)
+    assert row_counts(store) == (0, 0, 0, 0)
 
 
 @pytest.mark.parametrize(
@@ -156,12 +156,12 @@ def test_every_meeting_operation_needs_a_valid_name(
 )
 def test_everyone_can_open_a_meeting(
     client: TestClient,
-    session_factory: sessionmaker[Session],
+    store: Store,
     viewer: str,
     can_manage: bool,
 ) -> None:
     meeting = create_meeting(client)
-    insert_task(session_factory, meeting["id"], person_id(meeting, "Rahul"))
+    insert_task(store, meeting["id"], person_id(meeting, "Rahul"))
 
     body = client.get(f"/api/meetings/{meeting['id']}", headers=as_person(viewer)).json()
 
@@ -174,16 +174,14 @@ def test_everyone_can_open_a_meeting(
     assert task["canChangeStatus"] is (viewer == "Rahul")
 
 
-def test_reading_does_not_record_people(
-    client: TestClient, session_factory: sessionmaker[Session]
-) -> None:
+def test_reading_does_not_record_people(client: TestClient, store: Store) -> None:
     create_meeting(client)
-    before = row_counts(session_factory)
+    before = row_counts(store)
 
     client.get("/api/meetings/1", headers=as_person("Stranger"))
     client.get("/api/meetings?from=2026-09-01&to=2026-09-30", headers=as_person("Stranger"))
 
-    assert row_counts(session_factory) == before
+    assert row_counts(store) == before
 
 
 def test_missing_meeting(client: TestClient) -> None:
@@ -199,16 +197,14 @@ def test_invalid_meeting_id(client: TestClient, meeting_id: str) -> None:
     assert_error(response, 422, "VALIDATION_ERROR")
 
 
-def test_calendar_lists_every_meeting_in_range(
-    client: TestClient, session_factory: sessionmaker[Session]
-) -> None:
+def test_calendar_lists_every_meeting_in_range(client: TestClient, store: Store) -> None:
     create_meeting(client, title="Before", date="2026-08-31")
     last = create_meeting(client, title="Last day", date="2026-09-30")
     first = create_meeting(client, title="First day", date="2026-09-01", actor="John")
     second = create_meeting(client, title="Same day", date="2026-09-01", attendees=["John"])
     create_meeting(client, title="After", date="2026-10-01")
-    insert_task(session_factory, last["id"], person_id(last, "John"), "A")
-    insert_task(session_factory, last["id"], person_id(last, "Rahul"), "B")
+    insert_task(store, last["id"], person_id(last, "John"), "A")
+    insert_task(store, last["id"], person_id(last, "Rahul"), "B")
 
     response = client.get(
         "/api/meetings?from=2026-09-01&to=2026-09-30", headers=as_person("Stranger")

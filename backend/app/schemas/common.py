@@ -8,7 +8,7 @@ from fastapi import Path
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
-# Largest integer SQLite can store.
+# Largest 64-bit integer.
 MAX_ID = 2**63 - 1
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -61,9 +61,7 @@ class ErrorResponse(ResponseModel):
 _ERROR_DESCRIPTIONS = {
     403: "Not allowed",
     404: "Missing",
-    409: "The change conflicts with stored data",
     422: "Invalid input",
-    503: "Storage is busy or unavailable",
 }
 
 

@@ -7,8 +7,6 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError, OperationalError
-from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException
 
 from app.core.errors import (
@@ -79,16 +77,6 @@ async def _http_error(_request: Request, error: HTTPException) -> JSONResponse:
     return response
 
 
-async def _integrity_error(_request: Request, error: IntegrityError) -> JSONResponse:
-    logger.warning("Integrity conflict: %s", error.orig)
-    return _error(409, "CONFLICT", "The change conflicts with stored data.")
-
-
-async def _storage_error(_request: Request, error: Exception) -> JSONResponse:
-    logger.error("Storage unavailable: %s", error)
-    return _error(503, "STORAGE_UNAVAILABLE", "Storage is busy or unavailable. Try again.")
-
-
 async def _unexpected_error(_request: Request, error: Exception) -> JSONResponse:
     logger.error("Unexpected error", exc_info=error)
     return _error(500, "INTERNAL_ERROR", "Something went wrong.")
@@ -99,9 +87,6 @@ def register_error_handlers(app: FastAPI) -> None:
         (DomainError, _domain_error),
         (RequestValidationError, _validation_error),
         (HTTPException, _http_error),
-        (IntegrityError, _integrity_error),
-        (OperationalError, _storage_error),
-        (PoolTimeoutError, _storage_error),
         (Exception, _unexpected_error),
     ]
     for exception_type, handler in handlers:

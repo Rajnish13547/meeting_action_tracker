@@ -2,12 +2,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.store import Store
 from tests.conftest import as_person
 from tests.helpers import assert_error, create_meeting, insert_task, person_id, row_counts
 
-Factory = sessionmaker[Session]
 TODAY = "2026-09-15"
 
 
@@ -57,11 +56,11 @@ def test_attendees_keep_access_to_their_previous_meetings(
 
 
 def test_each_entry_has_its_details_and_task_count(
-    client: TestClient, session_factory: Factory, meetings: dict[str, dict[str, Any]]
+    client: TestClient, store: Store, meetings: dict[str, dict[str, Any]]
 ) -> None:
     meeting = meetings["Long ago"]
     for title in ["A", "B", "C"]:
-        insert_task(session_factory, meeting["id"], person_id(meeting, "Rahul"), title)
+        insert_task(store, meeting["id"], person_id(meeting, "Rahul"), title)
 
     items = previous(client, "Sheba")
 
@@ -83,12 +82,12 @@ def test_a_meeting_appears_from_the_day_after_its_date(
 
 
 def test_empty_for_an_unknown_name_and_records_nobody(
-    client: TestClient, session_factory: Factory, meetings: dict[str, dict[str, Any]]
+    client: TestClient, store: Store, meetings: dict[str, dict[str, Any]]
 ) -> None:
-    before = row_counts(session_factory)
+    before = row_counts(store)
 
     assert previous(client, "Stranger") == []
-    assert row_counts(session_factory) == before
+    assert row_counts(store) == before
 
 
 @pytest.mark.parametrize(

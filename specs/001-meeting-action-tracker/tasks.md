@@ -397,11 +397,11 @@ each story, or one takes US2 and US3 while the other takes US4.
 
 ## Phase 10: In-memory storage and Vercel deployment
 
-- [ ] T148 Replace the SQLite store with `backend/app/core/store.py`, dataclass entities, repositories, and a locking unit of work with `read()` and `write()`; remove SQLAlchemy, Alembic, and `backend/migrations/` per constitution IV and data-model.md
-- [ ] T149 Remove the 409 and 503 responses and handlers, and regenerate `frontend/src/api/schema.d.ts`, per contracts/openapi.yaml
-- [ ] T150 Allow configured frontend origins (`MAT_CORS_ORIGINS`) in `backend/app/main.py`, with tests, per research.md section 17
-- [ ] T151 Move backend tests to the in-memory store, adding rollback, ID, restart, and competing-write tests in `backend/tests/store/`
-- [ ] T152 Seed volume data through the API in `backend/scripts/seed_volume.py` per quickstart.md scenario 8
-- [ ] T153 Add `frontend/vercel.json` and update `README.md` for in-memory data and Vercel and Render deployment per plan.md "Deployment"
-- [ ] T154 Run all automated checks and the volume check on the new store
+- [X] T148 Replace the SQLite store with `backend/app/core/store.py`, dataclass entities, repositories, and a locking unit of work with `read()` and `write()`; remove SQLAlchemy, Alembic, and `backend/migrations/` per constitution IV and data-model.md
+- [X] T149 Remove the 409 and 503 responses and handlers, and regenerate `frontend/src/api/schema.d.ts`, per contracts/openapi.yaml
+- [X] T150 Allow configured frontend origins (`MAT_CORS_ORIGINS`) in `backend/app/main.py`, with tests, per research.md section 17
+- [X] T151 Move backend tests to the in-memory store, adding rollback, ID, restart, and competing-write tests in `backend/tests/store/`
+- [X] T152 Seed volume data through the API in `backend/scripts/seed_volume.py` per quickstart.md scenario 8
+- [X] T153 Add `frontend/vercel.json` and update `README.md` for in-memory data and Vercel and Render deployment per plan.md "Deployment"
+- [X] T154 Run all automated checks and the volume check on the new store
 

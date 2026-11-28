@@ -3,12 +3,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.store import Store
 from tests.conftest import as_person
 from tests.helpers import assert_error, create_meeting, insert_task, person_id, row_counts
-
-Factory = sessionmaker[Session]
 
 
 @pytest.fixture
@@ -64,13 +62,13 @@ def test_creator_is_recognised_by_the_name_rule_and_may_assign_themselves(
 @pytest.mark.parametrize("actor", ["Rahul", "John", "Mallory"])
 def test_only_the_creator_can_add_edit_or_delete(
     client: TestClient,
-    session_factory: Factory,
+    store: Store,
     meeting: dict[str, Any],
     actor: str,
 ) -> None:
     task = add(client, meeting).json()
     before = tasks_of(client, meeting)
-    counts = row_counts(session_factory)
+    counts = row_counts(store)
 
     assert_error(add(client, meeting, actor=actor), 403, "NOT_MEETING_CREATOR")
     assert_error(
@@ -79,16 +77,16 @@ def test_only_the_creator_can_add_edit_or_delete(
     assert_error(delete(client, task["id"], actor=actor), 403, "NOT_MEETING_CREATOR")
 
     assert tasks_of(client, meeting) == before
-    assert row_counts(session_factory) == counts
+    assert row_counts(store) == counts
 
 
 def test_assignee_must_attend_the_meeting(
-    client: TestClient, session_factory: Factory, meeting: dict[str, Any]
+    client: TestClient, store: Store, meeting: dict[str, Any]
 ) -> None:
     other = create_meeting(client, title="Other", attendees=["Priya"])
     outsider = person_id(other, "Priya")
     task = add(client, meeting).json()
-    counts = row_counts(session_factory)
+    counts = row_counts(store)
 
     for assignee in (outsider, 999_999):
         assert_error(
@@ -105,7 +103,7 @@ def test_assignee_must_attend_the_meeting(
         )
 
     assert tasks_of(client, meeting) == [task]
-    assert row_counts(session_factory) == counts
+    assert row_counts(store) == counts
 
 
 def test_creator_who_does_not_attend_can_manage_but_not_be_assigned(client: TestClient) -> None:
@@ -135,15 +133,15 @@ def test_creator_who_does_not_attend_can_manage_but_not_be_assigned(client: Test
 )
 def test_invalid_new_task_is_rejected(
     client: TestClient,
-    session_factory: Factory,
+    store: Store,
     meeting: dict[str, Any],
     body: dict[str, Any],
     field: str,
 ) -> None:
-    counts = row_counts(session_factory)
+    counts = row_counts(store)
 
     assert_error(add(client, meeting, **body), 422, "VALIDATION_ERROR", field)
-    assert row_counts(session_factory) == counts
+    assert row_counts(store) == counts
 
 
 @pytest.mark.parametrize("missing", ["title", "assigneeId"])
@@ -174,13 +172,11 @@ def test_title_special_characters_are_saved_intact(
 )
 def test_editing_keeps_the_status_and_meeting(
     client: TestClient,
-    session_factory: Factory,
+    store: Store,
     meeting: dict[str, Any],
     change: dict[str, str],
 ) -> None:
-    task_id = insert_task(
-        session_factory, meeting["id"], person_id(meeting, "Rahul"), "Old", "COMPLETED"
-    )
+    task_id = insert_task(store, meeting["id"], person_id(meeting, "Rahul"), "Old", "COMPLETED")
     body: dict[str, Any] = {}
     if "title" in change:
         body["title"] = change["title"]

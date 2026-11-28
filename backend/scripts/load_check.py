@@ -4,7 +4,7 @@
 
 Each simulated person sends one request every --think-time seconds, mostly reads, for --duration
 seconds. Fails if the 95th percentile exceeds --limit seconds or any request fails. Writes change
-data, so run it against a database made with scripts.seed_volume.
+data, so run it against a freshly started backend filled with scripts.seed_volume.
 """
 
 import argparse

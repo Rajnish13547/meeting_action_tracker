@@ -1,4 +1,4 @@
-"""Length limits and text rules shared by services and database checks."""
+"""Length limits and text rules used by the services."""
 
 import unicodedata
 from datetime import date

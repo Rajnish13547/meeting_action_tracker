@@ -2,12 +2,10 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.store import Store
 from tests.conftest import as_person
 from tests.helpers import assert_error, create_meeting, insert_task, person_id, row_counts
-
-Factory = sessionmaker[Session]
 
 
 def my_tasks(client: TestClient, actor: str) -> list[dict[str, Any]]:
@@ -18,9 +16,7 @@ def my_tasks(client: TestClient, actor: str) -> list[dict[str, Any]]:
 
 
 @pytest.fixture
-def two_meetings(
-    client: TestClient, session_factory: Factory
-) -> tuple[dict[str, Any], dict[str, Any]]:
+def two_meetings(client: TestClient, store: Store) -> tuple[dict[str, Any], dict[str, Any]]:
     later = create_meeting(client, title="Later", date="2026-09-20")
     earlier = create_meeting(client, actor="John", title="Earlier", date="2026-09-01")
     for meeting, name, title, status in [
@@ -30,7 +26,7 @@ def two_meetings(
         (later, "Rahul", "Later two", "IN_PROGRESS"),
         (earlier, "John", "Also not Rahul's", "TODO"),
     ]:
-        insert_task(session_factory, meeting["id"], person_id(meeting, name), title, status)
+        insert_task(store, meeting["id"], person_id(meeting, name), title, status)
     return later, earlier
 
 
@@ -62,9 +58,9 @@ def test_matches_the_person_by_the_name_rule(
     assert my_tasks(client, "  raHUL  ") == my_tasks(client, "Rahul")
 
 
-def test_non_latin_names_work(client: TestClient, session_factory: Factory) -> None:
+def test_non_latin_names_work(client: TestClient, store: Store) -> None:
     meeting = create_meeting(client, attendees=["रवि कुमार"])
-    insert_task(session_factory, meeting["id"], person_id(meeting, "रवि कुमार"), "काम")
+    insert_task(store, meeting["id"], person_id(meeting, "रवि कुमार"), "काम")
 
     assert [item["title"] for item in my_tasks(client, "रवि  कुमार")] == ["काम"]
 
@@ -87,13 +83,13 @@ def test_follows_reassignment_and_deletion(
 
 def test_unknown_name_has_no_tasks_and_reading_records_nobody(
     client: TestClient,
-    session_factory: Factory,
+    store: Store,
     two_meetings: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
-    before = row_counts(session_factory)
+    before = row_counts(store)
 
     assert my_tasks(client, "Stranger") == []
-    assert row_counts(session_factory) == before
+    assert row_counts(store) == before
 
 
 def test_another_persons_tasks_cannot_be_requested(

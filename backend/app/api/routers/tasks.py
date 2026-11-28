@@ -13,7 +13,7 @@ router = APIRouter(tags=["tasks"])
     operation_id="createTask",
     summary="Add a task (meeting creator only)",
     status_code=status.HTTP_201_CREATED,
-    responses=error_responses(403, 404, 409, 422, 503),
+    responses=error_responses(403, 404, 422),
 )
 def create_task(
     meeting_id: MeetingIdPath, body: TaskCreate, acting_name: ActingName, service: TaskServiceDep
@@ -25,7 +25,7 @@ def create_task(
     "/tasks/{taskId}",
     operation_id="updateTask",
     summary="Change title or assignee (meeting creator only); status is unchanged",
-    responses=error_responses(403, 404, 409, 422, 503),
+    responses=error_responses(403, 404, 422),
 )
 def update_task(
     task_id: TaskIdPath, body: TaskUpdate, acting_name: ActingName, service: TaskServiceDep
@@ -38,7 +38,7 @@ def update_task(
     operation_id="deleteTask",
     summary="Delete a task (meeting creator only)",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(403, 404, 409, 422, 503),
+    responses=error_responses(403, 404, 422),
 )
 def delete_task(task_id: TaskIdPath, acting_name: ActingName, service: TaskServiceDep) -> None:
     service.delete(acting_name, task_id)
@@ -48,7 +48,7 @@ def delete_task(task_id: TaskIdPath, acting_name: ActingName, service: TaskServi
     "/tasks/{taskId}/status",
     operation_id="setTaskStatus",
     summary="Set a task's status (assignee only)",
-    responses=error_responses(403, 404, 409, 422, 503),
+    responses=error_responses(403, 404, 422),
 )
 def set_task_status(
     task_id: TaskIdPath, body: TaskStatusUpdate, acting_name: ActingName, service: TaskServiceDep
@@ -60,7 +60,7 @@ def set_task_status(
     "/my-tasks",
     operation_id="listMyTasks",
     summary="Tasks assigned to the current name, across all meetings",
-    responses=error_responses(422, 503),
+    responses=error_responses(422),
 )
 def list_my_tasks(acting_name: ActingName, service: TaskServiceDep) -> MyTaskList:
     return mappers.my_task_list(service.list_for(acting_name))

@@ -1,0 +1,65 @@
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px 16px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(90, 85, 201, 0.16) 0%, rgba(90, 85, 201, 0) 42%),
+    radial-gradient(circle at 88% 14%, rgba(214, 64, 123, 0.14) 0%, rgba(214, 64, 123, 0) 40%),
+    radial-gradient(circle at 90% 88%, rgba(191, 138, 30, 0.14) 0%, rgba(191, 138, 30, 0) 40%),
+    radial-gradient(circle at 8% 86%, rgba(44, 110, 142, 0.12) 0%, rgba(44, 110, 142, 0) 40%),
+    linear-gradient(180deg, #f6f7fb 0%, #eef1f6 100%);
+}
+
+.panel {
+  width: min(400px, 100%);
+  padding: 44px 40px;
+  text-align: center;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 18px;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--indigo) 100%);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 20px rgba(90, 85, 201, 0.25);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 28px;
+  text-align: left;
+}
+
+.continue {
+  composes: btn btn-primary from global;
+}
+
+/* Two classes, so that the gradient wins over the global primary button color. */
+.form .continue,
+.form .continue:hover:not(:disabled) {
+  width: 100%;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--indigo) 100%);
+}
+
+.note {
+  margin-top: 20px;
+  color: var(--ink-faint);
+  font-size: 12.5px;
+}
+
+@media (max-width: 720px) {
+  .panel {
+    padding: 32px 20px;
+  }
+}

@@ -1,0 +1,32 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+*.egg-info/
+
+# Caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.tsbuildinfo
+
+# Local configuration and data
+.env
+.env.local
+.env.*.local
+backend/data/
+*.db
+*.db-*
+*.log
+
+# Editors and operating system
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+.vscode/
+.idea/

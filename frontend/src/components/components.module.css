@@ -1,0 +1,134 @@
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 16px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.error {
+  composes: state;
+  background: var(--danger-tint);
+  border-radius: var(--radius);
+  color: var(--danger);
+}
+
+.empty {
+  composes: state;
+  color: var(--ink-faint);
+  font-size: 13.5px;
+}
+
+.noticeRegion {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.notice {
+  max-width: 420px;
+  padding: 10px 16px;
+  background: var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  color: #fff;
+  font-size: 14px;
+}
+
+.noticeError {
+  composes: notice;
+  background: var(--danger);
+}
+
+.dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: 85vh;
+  padding: 0;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgba(20, 30, 50, 0.4);
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px;
+}
+
+.dialogTitle {
+  font-size: 19px;
+}
+
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.small {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+
+.teal {
+  background: var(--brand-tint);
+  color: var(--brand-dark);
+}
+
+.indigo {
+  background: var(--indigo-tint);
+  color: var(--indigo-dark);
+}
+
+.rose {
+  background: var(--rose-tint);
+  color: var(--rose-dark);
+}
+
+.gold {
+  background: var(--gold-tint);
+  color: var(--gold-dark);
+}
+
+@media (max-width: 720px) {
+  /* Full-width sheet from the bottom of the screen. */
+  .dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92vh;
+    margin: auto 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .dialogBody {
+    padding: 20px 16px;
+  }
+
+  .noticeRegion {
+    bottom: calc(var(--bottom-nav-height) + 12px);
+  }
+}

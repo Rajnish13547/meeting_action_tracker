@@ -1,0 +1,180 @@
+.topBar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 32px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--brand);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.topNav {
+  display: flex;
+  gap: 24px;
+}
+
+.topNav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.topNav a[aria-current='page'] {
+  border-bottom-color: var(--brand);
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.personText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.personName {
+  max-width: 180px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.switch {
+  composes: btn-link from global;
+  white-space: nowrap;
+}
+
+/* Two classes, so that this wins over the global link button height. */
+.personText .switch {
+  min-height: 24px;
+}
+
+.content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.bottomNav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  min-height: var(--bottom-nav-height);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.bottomNav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  border-top: 3px solid transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.bottomNav a[aria-current='page'] {
+  background: var(--brand-tint);
+  border-top-color: var(--brand);
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+/* Small desktop and tablet widths: make room for the navigation. */
+@media (min-width: 721px) and (max-width: 960px) {
+  .topBar {
+    padding: 10px 16px;
+  }
+
+  .topNav {
+    gap: 18px;
+  }
+
+  .personName {
+    max-width: 110px;
+  }
+}
+
+/* The mark stays; the full name is still read by screen readers. */
+@media (max-width: 960px) {
+  .brandName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 720px) {
+  .topBar {
+    padding: 8px 12px;
+  }
+
+  .personText .switch {
+    min-height: var(--touch);
+  }
+
+  .personText {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .personName {
+    max-width: 140px;
+  }
+
+  .content {
+    padding: 18px 12px calc(var(--bottom-nav-height) + 24px);
+  }
+}

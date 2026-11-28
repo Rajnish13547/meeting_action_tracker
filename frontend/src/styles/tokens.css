@@ -1,0 +1,36 @@
+/* Design tokens (spec FR-034). */
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-soft: #fbfcfe;
+  --column: #eef1f6;
+  --column-over: #e2e9f3;
+  --border: #e3e7f0;
+  --ink: #1d2433;
+  --ink-soft: #5b6478;
+  /* Dark enough that small text stays readable. */
+  --ink-faint: #656e82;
+  --brand: #2c6e8e;
+  --brand-dark: #1f4f68;
+  --brand-tint: #e7f0f4;
+  --amber: #e08e3e;
+  --amber-ink: #8a4f12;
+  --amber-tint: #fbeee0;
+  --green: #3e8f6b;
+  --green-ink: #276847;
+  --green-tint: #e6f3ed;
+  --indigo: #5a55c9;
+  --indigo-dark: #3f3b94;
+  --indigo-tint: #ebeafb;
+  --rose-dark: #a32f5e;
+  --rose-tint: #fbe7ef;
+  --gold-dark: #7a570f;
+  --gold-tint: #faf0da;
+  --danger: #a8283c;
+  --danger-tint: #fbe9ec;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow: 0 1px 2px rgba(20, 30, 50, 0.04), 0 6px 16px rgba(20, 30, 50, 0.06);
+  --touch: 44px;
+  --bottom-nav-height: 64px;
+}

@@ -1,0 +1,139 @@
+.header {
+  margin-bottom: 24px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
+.column {
+  min-width: 0;
+  min-height: 200px;
+  padding: 14px;
+  background: var(--column);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+}
+
+.over {
+  composes: column;
+  background: var(--column-over);
+  border-color: var(--brand);
+  border-style: dashed;
+}
+
+.columnHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.columnHead h2 {
+  font-size: 13.5px;
+  text-transform: uppercase;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.TODO {
+  background: var(--amber);
+}
+
+.IN_PROGRESS {
+  background: var(--brand);
+}
+
+.COMPLETED {
+  background: var(--green);
+}
+
+.count {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 6px;
+  padding: 10px 12px 12px 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.dragging {
+  composes: card;
+  z-index: 40;
+  box-shadow: 0 12px 28px rgba(20, 30, 50, 0.22);
+  cursor: grabbing;
+}
+
+.handle {
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--ink-faint);
+  font-size: 18px;
+  cursor: grab;
+  /* A touch on the handle drags the card; elsewhere the page scrolls as usual. */
+  touch-action: none;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--touch);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.meeting {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.control {
+  grid-column: 2;
+  justify-self: start;
+}
+
+@media (max-width: 720px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .column {
+    min-height: 0;
+  }
+}

@@ -1,0 +1,43 @@
+"""Application factory."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI
+
+from app.api.error_handlers import register_error_handlers
+from app.api.routers import meetings, people, tasks
+from app.core.config import API_PREFIX, Settings
+from app.core.database import create_db_engine, create_session_factory
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
+    engine = create_db_engine(settings.database_url)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        yield
+        engine.dispose()
+
+    app = FastAPI(
+        title="Meeting Action Tracker API",
+        version="1.0.0",
+        description=(
+            "Shared meetings and tasks. The X-Person-Name header identifies who is acting. "
+            "It is not authentication: any caller can send any name."
+        ),
+        lifespan=lifespan,
+    )
+    app.state.session_factory = create_session_factory(engine)
+    register_error_handlers(app)
+
+    api = APIRouter(prefix=API_PREFIX)
+    api.include_router(people.router)
+    api.include_router(meetings.router)
+    api.include_router(tasks.router)
+    app.include_router(api)
+    return app
+
+
+app = create_app()

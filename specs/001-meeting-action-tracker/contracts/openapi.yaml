@@ -1,0 +1,441 @@
+openapi: 3.1.0
+info:
+  title: Meeting Action Tracker API
+  version: 1.0.0
+  description: >
+    Shared meetings and tasks. The X-Person-Name header identifies who is acting. It is not
+    authentication: any caller can send any name.
+
+servers:
+  - url: /api
+
+tags:
+  - name: people
+  - name: meetings
+  - name: tasks
+
+paths:
+  /people:
+    post:
+      tags: [people]
+      operationId: enterName
+      summary: Record an entered name and return its saved spelling
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonCreate' }
+      responses:
+        '200':
+          description: The name was already known
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Person' }
+        '201':
+          description: The name was recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Person' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /meetings:
+    parameters:
+      - $ref: '#/components/parameters/PersonName'
+    get:
+      tags: [meetings]
+      operationId: listMeetings
+      summary: All meetings in a date range, for the shared calendar
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: First date, inclusive
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: Last date, inclusive; not earlier than from
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Meetings ordered by date then ID, whoever is asking
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeetingList' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      tags: [meetings]
+      operationId: createMeeting
+      summary: Create a meeting; the current name becomes its creator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeetingCreate' }
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeetingDetail' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /meetings/{meetingId}:
+    parameters:
+      - $ref: '#/components/parameters/PersonName'
+      - $ref: '#/components/parameters/MeetingId'
+    get:
+      tags: [meetings]
+      operationId: getMeeting
+      summary: Meeting details with attendees and tasks
+      responses:
+        '200':
+          description: The meeting
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeetingDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /previous-meetings:
+    parameters:
+      - $ref: '#/components/parameters/PersonName'
+    get:
+      tags: [meetings]
+      operationId: listPreviousMeetings
+      summary: Past meetings the current person attends or created
+      parameters:
+        - name: before
+          in: query
+          required: true
+          description: The viewer's local date today; only earlier meetings are returned
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Meetings ordered by date descending
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeetingList' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /meetings/{meetingId}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/PersonName'
+      - $ref: '#/components/parameters/MeetingId'
+    post:
+      tags: [tasks]
+      operationId: createTask
+      summary: Add a task (meeting creator only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskCreate' }
+      responses:
+        '201':
+          description: Created with status TODO
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /tasks/{taskId}:
+    parameters:
+      - $ref: '#/components/parameters/PersonName'
+      - $ref: '#/components/parameters/TaskId'
+    patch:
+      tags: [tasks]
+      operationId: updateTask
+      summary: Change title or assignee (meeting creator only); status is unchanged
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskUpdate' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      tags: [tasks]
+      operationId: deleteTask
+      summary: Delete a task (meeting creator only)
+      responses:
+        '204':
+          description: Deleted
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /tasks/{taskId}/status:
+    parameters:
+      - $ref: '#/components/parameters/PersonName'
+      - $ref: '#/components/parameters/TaskId'
+    put:
+      tags: [tasks]
+      operationId: setTaskStatus
+      summary: Set a task's status (assignee only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskStatusUpdate' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /my-tasks:
+    parameters:
+      - $ref: '#/components/parameters/PersonName'
+    get:
+      tags: [tasks]
+      operationId: listMyTasks
+      summary: Tasks assigned to the current name, across all meetings
+      responses:
+        '200':
+          description: Tasks ordered by meeting date then task ID; empty for an unknown name
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyTaskList' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+components:
+  parameters:
+    PersonName:
+      name: X-Person-Name
+      in: header
+      required: true
+      description: >
+        Current person's name, percent-encoded UTF-8. Decodes to 1 to 50 characters after
+        trimming.
+      schema: { type: string }
+    MeetingId:
+      name: meetingId
+      in: path
+      required: true
+      schema: { type: integer, format: int64, minimum: 1 }
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema: { type: integer, format: int64, minimum: 1 }
+
+  responses:
+    Invalid:
+      description: >
+        Invalid input. Codes: NAME_REQUIRED, INVALID_NAME, VALIDATION_ERROR, INVALID_DATE_RANGE,
+        ASSIGNEE_NOT_ATTENDEE.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: 'Not allowed. Codes: NOT_MEETING_CREATOR, NOT_TASK_ASSIGNEE.'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: 'Missing. Codes: MEETING_NOT_FOUND, TASK_NOT_FOUND.'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: 'The change conflicts with stored data. Code: CONFLICT.'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unavailable:
+      description: 'Storage is busy or unavailable. Code: STORAGE_UNAVAILABLE.'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  schemas:
+    TaskStatus:
+      type: string
+      enum: [TODO, IN_PROGRESS, COMPLETED]
+
+    Person:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+
+    PersonCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 1 to 50 characters after trimming and collapsing spaces
+
+    MeetingCreate:
+      type: object
+      additionalProperties: false
+      required: [title, date]
+      properties:
+        title:
+          type: string
+          description: 1 to 120 characters after trimming
+        date: { type: string, format: date }
+        attendees:
+          type: array
+          default: []
+          description: >
+            Names. Blanks and duplicates are ignored. If none remain, the creator is the only
+            attendee.
+          items: { type: string }
+
+    MeetingSummary:
+      type: object
+      required: [id, title, date, createdBy, taskCount]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        date: { type: string, format: date }
+        createdBy: { $ref: '#/components/schemas/Person' }
+        taskCount: { type: integer, minimum: 0 }
+
+    MeetingList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/MeetingSummary' }
+
+    MeetingDetail:
+      type: object
+      required: [id, title, date, createdBy, attendees, tasks, taskCount, canManageTasks]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        date: { type: string, format: date }
+        createdBy: { $ref: '#/components/schemas/Person' }
+        attendees:
+          type: array
+          items: { $ref: '#/components/schemas/Person' }
+        tasks:
+          type: array
+          items: { $ref: '#/components/schemas/Task' }
+        taskCount: { type: integer, minimum: 0 }
+        canManageTasks:
+          type: boolean
+          description: True when the current name is the creator
+
+    Task:
+      type: object
+      required: [id, meetingId, title, assignee, status, canChangeStatus]
+      properties:
+        id: { type: integer }
+        meetingId: { type: integer }
+        title: { type: string }
+        assignee: { $ref: '#/components/schemas/Person' }
+        status: { $ref: '#/components/schemas/TaskStatus' }
+        canChangeStatus:
+          type: boolean
+          description: True when the current name is the assignee
+
+    TaskCreate:
+      type: object
+      additionalProperties: false
+      required: [title, assigneeId]
+      properties:
+        title:
+          type: string
+          description: 1 to 200 characters after trimming
+        assigneeId: { type: integer, format: int64, minimum: 1 }
+
+    TaskUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: At least one field; null values are not accepted
+      properties:
+        title:
+          type: string
+          description: 1 to 200 characters after trimming
+        assigneeId: { type: integer, format: int64, minimum: 1 }
+
+    TaskStatusUpdate:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/TaskStatus' }
+
+    MyTask:
+      type: object
+      required: [id, meetingId, meetingTitle, meetingDate, title, assignee, status, canChangeStatus]
+      properties:
+        id: { type: integer }
+        meetingId: { type: integer }
+        meetingTitle: { type: string }
+        meetingDate: { type: string, format: date }
+        title: { type: string }
+        assignee: { $ref: '#/components/schemas/Person' }
+        status: { $ref: '#/components/schemas/TaskStatus' }
+        canChangeStatus: { type: boolean }
+
+    MyTaskList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/MyTask' }
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code: { type: string, examples: [NOT_TASK_ASSIGNEE] }
+            message:
+              type: string
+              examples: [Only the assigned person can change this task's status.]
+            details:
+              type: array
+              description: Field problems; empty when not applicable
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field: { type: string }
+                  message: { type: string }

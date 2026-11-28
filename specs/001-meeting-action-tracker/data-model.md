@@ -13,55 +13,18 @@ erDiagram
     meeting_attendees ||--o{ tasks : "is assigned"
 ```
 
-## Tables
+## Entities
 
-### people (entity `Person`)
+Held in memory as immutable dataclasses. A change replaces the stored object.
 
-| Column | Type | Constraints |
-|--------|------|-------------|
-| id | INTEGER | Primary key, autoincrement |
-| name | TEXT | Not null; check length 1 to 50. First saved spelling, for display |
-| name_key | TEXT | Not null, unique. Matching key (see Name rules) |
+| Entity | Fields |
+|--------|--------|
+| `Person` | `id`; `name` (first saved spelling, 1 to 50); `name_key` (matching key, unique) |
+| `Meeting` | `id`; `title` (1 to 120); `meeting_date`; `creator` (Person); `attendees` (Persons in listed order, no repeats, at least one) |
+| `Task` | `id`; `meeting_id`; `title` (1 to 200); `assignee` (an attendee); `status` (`TODO`, `IN_PROGRESS`, `COMPLETED`) |
 
-A person is created when they enter their name, create a meeting, or are listed as an attendee. The
-name is never changed afterwards. People are never deleted.
-
-### meetings (entity `Meeting`)
-
-| Column | Type | Constraints |
-|--------|------|-------------|
-| id | INTEGER | Primary key, autoincrement |
-| title | TEXT | Not null; check length 1 to 120 |
-| meeting_date | DATE | Not null; stored as `YYYY-MM-DD` |
-| creator_id | INTEGER | Not null; references `people.id`, delete restricted |
-
-Indexes: `meeting_date`; `creator_id`.
-
-### meeting_attendees (entity `Attendance`)
-
-| Column | Type | Constraints |
-|--------|------|-------------|
-| meeting_id | INTEGER | Not null; references `meetings.id`, cascade on delete |
-| person_id | INTEGER | Not null; references `people.id`, delete restricted |
-| position | INTEGER | Not null; order in which the attendee was listed |
-
-Primary key: (`meeting_id`, `person_id`), so a person appears once per meeting. Index: `person_id`.
-
-### tasks (entity `Task`)
-
-| Column | Type | Constraints |
-|--------|------|-------------|
-| id | INTEGER | Primary key, autoincrement |
-| meeting_id | INTEGER | Not null; references `meetings.id`, cascade on delete |
-| assignee_id | INTEGER | Not null |
-| title | TEXT | Not null; check length 1 to 200 |
-| status | TEXT | Not null; default `TODO`; check in (`TODO`, `IN_PROGRESS`, `COMPLETED`) |
-
-Composite foreign key: (`meeting_id`, `assignee_id`) references
-`meeting_attendees(meeting_id, person_id)`. The database itself therefore refuses an assignee who
-is not an attendee (BR-09).
-
-Indexes: (`meeting_id`, `assignee_id`); `assignee_id`.
+IDs are positive integers that only increase and are never reused. A person is recorded when they
+enter their name, create a meeting, or are listed as an attendee, and is never renamed or deleted.
 
 ## Name rules
 
@@ -102,32 +65,30 @@ changes status.
 
 ## Where each rule is enforced
 
-| Rule | Service check | Database safeguard | Failure |
-|------|---------------|--------------------|---------|
-| BR-01 name required | `resolve_actor` in every service operation; `PersonService.enter` | `people.name` check | 422 `NAME_REQUIRED` |
-| BR-02 anyone creates | No restriction beyond a name | none | none |
-| BR-03 title, date, creator | `MeetingService.create` validates title and date; creator taken from the actor | Not null, check | 422 |
-| BR-04 attendees by name | `MeetingService.create` | Composite primary key | 422 |
-| BR-05 shared visibility | No ownership filter on reads | none | none |
-| BR-06 previous accessible | Previous list includes attended meetings | none | none |
-| BR-07 creator manages tasks | `TaskService` create, update, delete | none | 403 `NOT_MEETING_CREATOR` |
-| BR-08 one meeting per task | No operation moves a task | Not null foreign key | 422 on unknown field |
-| BR-09 one attendee assignee | `TaskService` create, update | Composite foreign key | 422 `ASSIGNEE_NOT_ATTENDEE` |
-| BR-10 three statuses | `TaskService.change_status` parses the value | Check constraint | 422 |
-| BR-11 starts To Do | Service sets it; create request has no status | Column default | 422 on unknown field |
-| BR-12 assignee changes status | `TaskService.change_status` | none | 403 `NOT_TASK_ASSIGNEE` |
-| BR-13 own tasks only | Query filtered by actor; no person parameter | none | none |
+| Rule | Service check | Failure |
+|------|---------------|---------|
+| BR-01 name required | `resolve_actor` in every service operation; `PersonService.enter` | 422 `NAME_REQUIRED` |
+| BR-02 anyone creates | No restriction beyond a name | none |
+| BR-03 title, date, creator | `MeetingService.create` validates title and date; creator taken from the actor | 422 |
+| BR-04 attendees by name | `MeetingService.create` | 422 |
+| BR-05 shared visibility | No ownership filter on reads | none |
+| BR-06 previous accessible | Previous list includes attended meetings | none |
+| BR-07 creator manages tasks | `TaskService` create, update, delete | 403 `NOT_MEETING_CREATOR` |
+| BR-08 one meeting per task | No operation moves a task | 422 on unknown field |
+| BR-09 one attendee assignee | `TaskService` create, update | 422 `ASSIGNEE_NOT_ATTENDEE` |
+| BR-10 three statuses | `TaskService.change_status` parses the value | 422 |
+| BR-11 starts To Do | Service sets it; create request has no status | 422 on unknown field |
+| BR-12 assignee changes status | `TaskService.change_status` | 403 `NOT_TASK_ASSIGNEE` |
+| BR-13 own tasks only | Query filtered by actor; no person parameter | none |
+
 
 Meetings having at least one attendee is guaranteed by the service.
 
-## Main queries
+## Main reads
 
 | Use | Filter | Order |
 |-----|--------|-------|
 | Calendar | `meeting_date` between `from` and `to` | date, id |
-| Meeting detail | Meeting by ID with creator, attendees, tasks, assignees | attendees by `position`; tasks by id |
+| Meeting detail | Meeting by ID with its tasks | attendees as listed; tasks by id |
 | Previous meetings | `meeting_date` before `before`, and actor is creator or attendee; task count per meeting | date descending, id descending |
-| My tasks | `assignee_id` is the actor; join meeting | meeting date, task id |
-
-Repositories load related rows eagerly in a fixed number of queries. Model relationships refuse
-lazy loading, so no other layer can trigger a query by accident.
+| My tasks | assignee matches the actor | meeting date, task id |

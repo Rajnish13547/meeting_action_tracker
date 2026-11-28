@@ -8,23 +8,24 @@
 
 MAT is a shared workspace where people identify themselves by name, create meetings on a common
 calendar, assign tasks to attendees, and track task status. It is planned as two separate
-applications: a React single-page app and a FastAPI service that owns a local SQLite database. They
+applications: a React single-page app and a FastAPI service that holds all data in memory. They
 communicate through a small REST API (ten operations). The service enforces every business rule,
-with database constraints as a second safeguard, and tells the app which controls the current name
+and tells the app which controls the current name
 may use, so rules are not re-implemented in the browser.
 
-The stack is React and FastAPI, as the constitution requires; see
+The stack is React and FastAPI with an in-memory store, as the constitution requires. The
+frontend is deployed to Vercel and the backend to Render; see
 [research.md](research.md#0-technology-stack).
 
 ## Technical Context
 
 **Language/Version**: Python 3.12 (backend); TypeScript 5.9.3 on Node.js 24.14.1 (frontend)
 
-**Primary Dependencies**: FastAPI, Pydantic, SQLAlchemy, Alembic, Uvicorn; React 19, React Router,
+**Primary Dependencies**: FastAPI, Pydantic, Uvicorn; React 19, React Router,
 TanStack Query, dnd-kit, Vite. Exact versions are in
 [research.md](research.md#1-versions-and-compatibility).
 
-**Storage**: SQLite file on the backend host, `backend/data/mat.db` by default, configurable
+**Storage**: In memory in the backend process; cleared on restart
 
 **Testing**: pytest with the FastAPI test client; Vitest, React Testing Library, and MSW
 
@@ -41,14 +42,14 @@ mobile browsers
 
 ## Constitution Check
 
-*GATE: Evaluated before Phase 0 and again after Phase 1 design. Constitution v1.0.0.*
+*GATE: Evaluated before Phase 0 and again after Phase 1 design. Constitution v2.0.0.*
 
 | Principle | How the plan complies | Before | After |
 |-----------|-----------------------|--------|-------|
 | I. Separation | `frontend/` and `backend/` with own dependencies and tests; REST only; backend serves no UI | Pass | Pass |
 | II. React components and services | Function components; all HTTP in `src/api`, enforced by lint | Pass | Pass |
 | III. Layered backend | Router, service, repository; wiring in one module; import test; lazy loading refused | Pass | Pass |
-| IV. Central database | One SQLite file owned by the backend; commit before response; constraints | Pass | Pass |
+| IV. In-memory store | One store in one process; locked, atomic writes; restart loss documented | Pass | Pass |
 | V. No browser storage as source | Only the current name in `sessionStorage`; cache reconciled and rolled back; no offline queue | Pass | Pass |
 | VI. Name identification | `X-Person-Name` header; one normalization module; no tokens or roles | Pass | Pass |
 | VII. REST and DTOs | Pydantic request and response models; one error shape; contract test | Pass | Pass |
@@ -89,14 +90,13 @@ specs/001-meeting-action-tracker/
 
 ```text
 backend/
-├── pyproject.toml, uv.lock, alembic.ini, .env.example
-├── migrations/                  # Alembic environment and versions
+├── pyproject.toml, uv.lock, .env.example
 ├── scripts/                     # seed_volume.py, load_check.py
 ├── app/
 │   ├── main.py                  # Application factory
-│   ├── core/                    # config, database, unit_of_work, errors
+│   ├── core/                    # config, store, unit_of_work, errors
 │   ├── domain/                  # names, text rules, TaskStatus
-│   ├── models/                  # person, meeting, attendance, task
+│   ├── models/                  # person, meeting, task
 │   ├── repositories/            # person, meeting, task
 │   ├── services/                # actor, person, meeting, task, results
 │   ├── schemas/                 # common, person, meeting, task
@@ -109,7 +109,7 @@ backend/
     ├── unit/                    # Domain rules and services
     ├── api/                     # Every endpoint, success and failure
     ├── workflow/                # End-to-end scenario
-    ├── database/                # Constraints, migrations, restart, concurrency
+    ├── store/                   # Atomic writes, concurrency, restart
     └── architecture/            # Layer import rules, OpenAPI contract
 
 frontend/
@@ -149,10 +149,12 @@ flowchart LR
     subgraph Backend
         R --> S[Services] --> P[Repositories]
     end
-    P --> D[(SQLite)]
+    P --> D[In-memory store]
 ```
 
-In development the Vite server forwards `/api` to the backend on port 8000.
+In development the Vite server forwards `/api` to the backend on port 8000. When deployed, the
+frontend calls the backend's address from `VITE_API_BASE_URL`, and the backend allows that
+frontend origin (CORS).
 
 ## Frontend Design
 
@@ -233,9 +235,9 @@ switches the layouts listed in the UI contract. The layout is fluid down to 360p
 
 | Layer | Modules | May use | Must not use |
 |-------|---------|---------|--------------|
-| Controller | `api/routers`, `api/mappers` | schemas, services | repositories, SQLAlchemy |
-| Service | `services` | repositories, domain, unit of work | FastAPI, HTTP types, queries |
-| Repository | `repositories` | models, SQLAlchemy session | services, FastAPI, business rules |
+| Controller | `api/routers`, `api/mappers` | schemas, services | repositories, the store |
+| Service | `services` | repositories, domain, unit of work | FastAPI, HTTP types, the store |
+| Repository | `repositories` | models, the store | services, FastAPI, business rules |
 
 `api/dependencies.py` is the single place that constructs repositories and services. An
 architecture test checks these import rules.
@@ -280,8 +282,8 @@ Checks run in this order: record exists (404), actor allowed (403), input valid 
 | Repository | Operations |
 |------------|------------|
 | `PersonRepository` | get by key, add |
-| `MeetingRepository` | add with attendees, get with details, list between dates, list previous for a person |
-| `TaskRepository` | add, get with meeting and attendees, delete, list for assignee |
+| `MeetingRepository` | add with attendees, get, list between dates, list previous for a person |
+| `TaskRepository` | add, get, save, delete, list for a meeting or assignee |
 
 ### DTOs and entities
 
@@ -292,7 +294,7 @@ Checks run in this order: record exists (404), actor allowed (403), input valid 
 | Task | `TaskCreate`, `TaskUpdate`, `TaskStatusUpdate` | `Task`, `MyTask`, `MyTaskList` |
 | all | none | `ErrorResponse` |
 
-Entities are SQLAlchemy models described in [data-model.md](data-model.md) and never cross the API.
+Entities are immutable Python dataclasses described in [data-model.md](data-model.md) and never cross the API.
 
 ### Validation
 
@@ -301,9 +303,8 @@ Entities are SQLAlchemy models described in [data-model.md](data-model.md) and n
 | Request models | Request shape: presence, types, strict dates, status values, ID bounds, no unknown fields |
 | Domain functions, called by services | Trimming, length limits, name normalization, status values |
 | Services | Every business rule: acting name, title and date, status, permissions, attendee membership, list rules |
-| Database | Not null, checks, unique key, foreign keys |
 
-Length limits are defined once in `domain` and reused by the models' column checks.
+Length limits are defined once in `domain`.
 
 ### Exception handling
 
@@ -313,8 +314,6 @@ Length limits are defined once in `domain` and reused by the models' column chec
 | `ForbiddenError` | 403 | specific code |
 | `NotFoundError` | 404 | specific code |
 | Request validation | 422 | `VALIDATION_ERROR`, or `NAME_REQUIRED` for a missing name header |
-| Database integrity error | 409 | `CONFLICT` |
-| Database busy or unavailable | 503 | `STORAGE_UNAVAILABLE` |
 | Unknown route or method | 404, 405 | `NOT_FOUND`, `METHOD_NOT_ALLOWED` |
 | Anything else | 500 | `INTERNAL_ERROR`, logged, no internal detail returned |
 
@@ -324,12 +323,11 @@ A failed write rolls back, leaving data unchanged.
 
 | Variable | Used by | Default |
 |----------|---------|---------|
-| `MAT_DATABASE_URL` | backend | SQLite file in `backend/data/` |
+| `MAT_CORS_ORIGINS` | backend | empty; comma-separated frontend origins allowed to call the API |
 | `VITE_API_BASE_URL` | frontend | `/api` |
 | `MAT_PROXY_TARGET` | Vite server | `http://127.0.0.1:8000` |
 
-Each application has an `.env.example`. Database files and `.env` files are ignored by version
-control.
+Each application has an `.env.example`. `.env` files are ignored by version control.
 
 ## Testing Strategy
 
@@ -339,13 +337,22 @@ control.
 | API | Every operation: success, response shape, saved effect, and each error code |
 | Business rules | Allowed and rejected cases for BR-01 to BR-13; rejected requests change nothing |
 | Workflow | The end-to-end walkthrough from name entry to the creator seeing Completed |
-| Database | Constraints, migration from empty, data after restart, competing writes |
+| Store | Rollback of a failed write, IDs never reused, empty after restart, competing writes |
 | Architecture | Layer import rules; generated OpenAPI matches the contract |
 | Frontend | Name entry, meeting creation, task assignment, My Tasks filtering, status changes by select and drop handler, rollback, error display, switching names |
 | Manual | Drag on desktop and touch, 360px and 1280px, keyboard use, second device |
 | Performance | Seeded volume with 50 concurrent simulated people |
 
 Run instructions and scenarios: [quickstart.md](quickstart.md).
+
+## Deployment
+
+| Part | Host | Settings |
+|------|------|----------|
+| Backend | Render web service, root `backend/` | `uv sync --frozen --no-dev`; start Uvicorn with one worker; `MAT_CORS_ORIGINS` = frontend URL |
+| Frontend | Vercel, root `frontend/` | Vite preset; `VITE_API_BASE_URL` = backend URL + `/api`; `vercel.json` serves the app for every path |
+
+Render's free tier sleeps when idle; the next start has an empty store.
 
 ## Complexity Tracking
 

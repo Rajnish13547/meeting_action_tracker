@@ -6,7 +6,7 @@ All Technical Context unknowns are resolved below. No `NEEDS CLARIFICATION` item
 
 ## 0. Technology stack
 
-- **Decision**: React with TypeScript, FastAPI, SQLite, REST with JSON.
+- **Decision**: React with TypeScript, FastAPI, an in-memory store, REST with JSON.
 - **Rationale**: Required by the constitution.
 
 ## 1. Versions and compatibility
@@ -71,41 +71,30 @@ modal dialog methods, so tests provide both.
 
 ## 3. Backend execution model
 
-- **Decision**: Synchronous path operations and synchronous SQLAlchemy, one Uvicorn process.
-- **Rationale**: SQLite writes are serialized anyway; synchronous code is simpler to read and test,
-  and is ample for 50 concurrent people.
-- **Alternatives**: Async SQLAlchemy with aiosqlite (more complexity, no benefit at this scale).
+- **Decision**: Synchronous path operations, one Uvicorn process with one worker.
+- **Rationale**: The data lives in that process; a second worker would hold a different copy. This
+  is ample for 50 concurrent people.
 
-## 4. SQLite configuration and concurrency
+## 4. In-memory store and concurrency
 
-- **Decision**:
-  - On every connection: `foreign_keys=ON`, `journal_mode=WAL`, `busy_timeout=5000`.
-  - Take over transaction control (driver `isolation_level=None`, explicit `BEGIN` from a SQLAlchemy
-    event). Write use cases start with `BEGIN IMMEDIATE`; reads use a deferred `BEGIN`.
-  - Primary keys use `AUTOINCREMENT`.
-- **Rationale**: Permission checks read before they write. Without an immediate lock, a creator
-  could reassign a task between the assignee check and the status update, letting a former
-  assignee's change through. `AUTOINCREMENT` stops a deleted task's ID being reused, so a stale
-  screen can never act on a different, newer task.
-- **Alternatives**: Version columns with optimistic locking (more API surface), conditional updates
-  (puts business rules in repositories), PostgreSQL (needs a server; the constitution says SQLite).
-- **Verify**: A test with two competing sessions must show the former assignee is rejected.
+- **Decision**: One store object per application holding dictionaries of immutable dataclasses and
+  ID counters, guarded by a reentrant lock. IDs only increase.
+- **Rationale**: Permission checks read before they write; holding the lock for the whole use case
+  stops a reassignment slipping between a check and a change. Stale screens never act on a new
+  task that reused an ID.
+- **Alternatives**: A database, including SQLite in memory (the constitution excludes databases).
+- **Verify**: A test with two competing threads must show the former assignee is rejected.
 
 ## 5. Transaction boundary
 
-- **Decision**: Services own it through a small unit-of-work object; repositories never commit.
-  Services commit before returning.
-- **Rationale**: Success is reported only after data is persisted. Committing in the teardown of a
-  request dependency can happen after the response is sent.
-- **Alternatives**: Commit inside repositories (no atomic multi-step writes).
+- **Decision**: Services own it through a small unit-of-work object with `read()` and `write()`.
+  A failed write restores the earlier state.
+- **Rationale**: Keeps multi-step changes atomic without repositories knowing about it.
 
-## 6. Schema migrations
+## 6. Data lifetime
 
-- **Decision**: Alembic with a constraint naming convention and batch mode enabled for SQLite. The
-  migration environment uses the application's engine factory.
-- **Rationale**: Required by the constitution; named constraints keep later migrations possible.
-- **Note**: A later migration that rebuilds a referenced table needs foreign keys switched off for
-  that migration only, followed by `PRAGMA foreign_key_check`.
+- **Decision**: No persistence and no migrations. A restart starts empty.
+- **Rationale**: Accepted for the demo (constitution principle IV).
 
 ## 7. Carrying the current person's name
 
@@ -122,10 +111,10 @@ modal dialog methods, so tests provide both.
 - **Decision**: Display name = trim, then collapse runs of whitespace to one space. Match key =
   Unicode NFC, then `casefold()`, then NFC. Store both; the key is unique. Control characters are
   rejected. Length 1 to 50 characters is measured on the display name.
-- **Rationale**: SQLite's case-insensitive collation handles ASCII only. `casefold` handles other
+- **Rationale**: `casefold` handles all
   alphabets; NFC treats identical accented characters typed differently as the same.
 - **Consequence**: Caseless matching also equates a few pairs such as "Straß" and "Strass".
-- **Alternatives**: `COLLATE NOCASE` (ASCII only), lower-casing (weaker for non-English names).
+- **Alternatives**: Lower-casing (weaker for non-English names).
 
 ## 9. Permissions in responses
 
@@ -140,11 +129,10 @@ modal dialog methods, so tests provide both.
 - **Decision**: Resources under `/api`; camelCase JSON; request models reject unknown fields; one
   error shape for every failure, including framework validation, unknown route, and wrong method.
   `status` is a single-value sub-resource of a task because it has its own permission rule.
-- **Status codes**: 422 invalid input, 403 not allowed, 404 missing, 409 integrity conflict, 503
-  storage busy or unavailable, 500 unexpected.
+- **Status codes**: 422 invalid input, 403 not allowed, 404 missing, 500 unexpected.
 - **Detail**: Override FastAPI's default 422 handler and declare the error model on routes so the
   OpenAPI document stays accurate. Parse dates strictly as `YYYY-MM-DD`; Pydantic's default date
-  parsing also accepts timestamps. Bound integer IDs to the SQLite range.
+  parsing also accepts timestamps. Bound integer IDs to the 64-bit range.
 - **Alternatives**: URL versioning (no second client or version exists yet).
 
 ## 11. Frontend tooling and state
@@ -197,20 +185,20 @@ modal dialog methods, so tests provide both.
   [contracts/openapi.yaml](contracts/openapi.yaml).
 - **Rationale**: Contract drift becomes a type error or test failure, without shared source code.
 
-## 17. Local networking
+## 17. Networking
 
-- **Decision**: The Vite dev and preview servers forward `/api` to the backend, so the browser uses
-  one origin and CORS stays disabled. For a second device, expose only the frontend server on the
-  local network.
-- **Rationale**: The backend stays bound to the local machine; no hard-coded addresses.
-- **Warning**: Anyone on that network can use the app under any name. Use trusted networks only.
+- **Decision**: Locally, the Vite server forwards `/api` to the backend, so one origin is used.
+  Deployed, the browser calls the backend directly and the backend allows only the origins listed
+  in `MAT_CORS_ORIGINS`.
+- **Rationale**: Neither address is hard-coded.
+- **Warning**: CORS is not security here; anyone can call the API under any name.
 
 ## 18. Testing
 
-- **Decision**: pytest with a temporary SQLite file built by the real migrations; Vitest, React
+- **Decision**: pytest with a fresh store for each test; Vitest, React
   Testing Library, and MSW for the frontend. Responsive behaviour is checked by hand at 360px and
   1280px.
-- **Rationale**: Testing against migrations catches schema drift. MSW exercises the real API service
+- **Rationale**: MSW exercises the real API service
   layer.
 - **Note**: jsdom has no layout, so drag outcomes are tested through the drop handler function and
   real dragging is checked by hand. Provide test stubs for `matchMedia` and, if jsdom lacks them,

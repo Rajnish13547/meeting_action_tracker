@@ -19,7 +19,6 @@ Backend, from the repository root:
 cd backend
 uv sync
 cp .env.example .env
-uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
@@ -110,7 +109,8 @@ allowed change.
 
 ### 3. Data is central and lasting
 
-1. Restart the backend and reload a tab: all meetings and statuses remain.
+1. Reload a tab and open a second browser: both show the same meetings and statuses. Restart the
+   backend: the data is cleared.
 2. Inspect the browser's storage: only `mat.personName` is present for MAT.
 
 ### 4. Failure handling
@@ -118,7 +118,7 @@ allowed change.
 1. Stop the backend, then change a status: the task returns to its previous status and a message
    says the change was not saved.
 2. Submit the create form while stopped: an error appears and the input remains.
-3. Restart the backend and choose Retry: data loads.
+3. Restart the backend and choose Retry: the screen loads, with no earlier data.
 
 ### 5. Lists and names
 
@@ -141,15 +141,13 @@ desktop, repeat the main actions with the keyboard only.
 
 ### 8. Volume (SC-007)
 
-Use a separate database so everyday data is untouched.
+Start a fresh backend, fill it through the API, then load it. Restarting the backend clears it.
 
 ```bash
 # in backend/
-export MAT_DATABASE_URL=sqlite:///./data/volume.db
-uv run alembic upgrade head
-uv run python -m scripts.seed_volume --meetings 500 --tasks 2000
 uv run uvicorn app.main:app --port 8000
 # in another terminal, in backend/
+uv run python -m scripts.seed_volume --meetings 500 --tasks 2000
 uv run python -m scripts.load_check --people 50
 ```
 
@@ -165,6 +163,8 @@ Ask a few first-time people to enter a name, create a meeting with three attende
 and change a task's status. Time the steps against the success criteria.
 
 ## Results of the implementation run (2026-11-28)
+
+These were recorded before data moved from SQLite to memory (constitution 2.0.0).
 
 Run on one macOS machine. Browser checks used headless Google Chrome with a temporary profile,
 driven by script, at 360px (emulated touch) and desktop widths.

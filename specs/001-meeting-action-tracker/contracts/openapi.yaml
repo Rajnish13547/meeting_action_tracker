@@ -36,9 +36,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Person' }
-        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
 
   /meetings:
     parameters:
@@ -65,7 +63,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/MeetingList' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
     post:
       tags: [meetings]
       operationId: createMeeting
@@ -84,9 +81,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MeetingDetail' }
-        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
 
   /meetings/{meetingId}:
     parameters:
@@ -104,7 +99,6 @@ paths:
               schema: { $ref: '#/components/schemas/MeetingDetail' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
 
   /previous-meetings:
     parameters:
@@ -126,7 +120,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/MeetingList' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
 
   /meetings/{meetingId}/tasks:
     parameters:
@@ -149,9 +142,7 @@ paths:
               schema: { $ref: '#/components/schemas/Task' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
 
   /tasks/{taskId}:
     parameters:
@@ -174,9 +165,7 @@ paths:
               schema: { $ref: '#/components/schemas/Task' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
     delete:
       tags: [tasks]
       operationId: deleteTask
@@ -186,9 +175,7 @@ paths:
           description: Deleted
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
 
   /tasks/{taskId}/status:
     parameters:
@@ -211,9 +198,7 @@ paths:
               schema: { $ref: '#/components/schemas/Task' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
 
   /my-tasks:
     parameters:
@@ -229,7 +214,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/MyTaskList' }
         '422': { $ref: '#/components/responses/Invalid' }
-        '503': { $ref: '#/components/responses/Unavailable' }
 
 components:
   parameters:
@@ -267,16 +251,6 @@ components:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
     NotFound:
       description: 'Missing. Codes: MEETING_NOT_FOUND, TASK_NOT_FOUND.'
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ErrorResponse' }
-    Conflict:
-      description: 'The change conflicts with stored data. Code: CONFLICT.'
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ErrorResponse' }
-    Unavailable:
-      description: 'Storage is busy or unavailable. Code: STORAGE_UNAVAILABLE.'
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }

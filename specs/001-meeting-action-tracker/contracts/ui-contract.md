@@ -41,7 +41,7 @@ A successful write is confirmed by the updated content and a short announced not
 | 403 | Show the message and reload the affected data |
 | 404 on a task | Say the task no longer exists and reload |
 | 404 on a meeting | Not found screen |
-| 409, 500, 503, network failure | Say the change was not saved; offer retry; keep input |
+| 500, network failure | Say the change was not saved; offer retry; keep input |
 
 ## Layout
 

@@ -26,30 +26,31 @@ testable, and confines API changes to one place.
 
 ### III. Layered FastAPI Backend
 
-- The backend MUST follow the flow Controller → Service → Repository → Database. FastAPI path
+- The backend MUST follow the flow Controller → Service → Repository → Data store. FastAPI path
   operations in routers are the Controller layer.
 - Controllers MUST only handle HTTP concerns: parsing, schema validation, calling a service, and
   mapping results to responses.
 - Services MUST hold all business logic and MUST NOT depend on HTTP request or response objects.
-- Repositories MUST be the only layer that queries or writes the database, and MUST NOT contain
+- Repositories MUST be the only layer that reads or writes the data store, and MUST NOT contain
   business rules.
 - A layer MUST call only the layer directly below it. Controllers MUST NOT call repositories.
 - Dependencies between layers MUST be injectable so that tests can replace them.
 
 **Rationale**: Strict layering gives every rule one home and keeps it testable.
 
-### IV. Central Database as Single Source of Truth
+### IV. In-Memory Backend as Single Source of Truth
 
-- All shared data (people, meetings, attendees, tasks, and statuses) MUST be stored in one central
-  database owned by the backend.
-- "Local database" means local to the backend host. Every person, session, and device MUST read
-  and write the same data through the API.
-- A change MUST be persisted before the API reports success, and MUST appear in the next read by
-  any session.
-- Relationships and required fields MUST also be enforced by database constraints.
-- Data MUST survive a backend restart. In-memory storage is permitted only in tests.
+- All shared data (people, meetings, attendees, tasks, and statuses) MUST be held in memory by one
+  backend process. The project MUST NOT use a database.
+- Every person, session, and device MUST read and write the same data through the API.
+- A change MUST be stored before the API reports success, and MUST appear in the next read by any
+  session.
+- Writes MUST be atomic: a failed change leaves the data as it was, and concurrent requests MUST
+  NOT interleave a permission check with another change.
+- Data is lost when the backend restarts. This is accepted for this demo and MUST be stated in the
+  documentation.
 
-**Rationale**: MAT is a collaboration tool; it fails if people see different copies of the data.
+**Rationale**: MAT is a demo collaboration tool; one shared copy matters, durability does not.
 
 ### V. No Browser Storage as Primary Data Source
 
@@ -79,7 +80,7 @@ replacing it requires a constitution amendment.
 
 - APIs MUST be resource-oriented, use plural nouns, and use HTTP methods and status codes
   according to their meaning.
-- Every endpoint MUST declare Pydantic request and response models. Database entities MUST NOT be
+- Every endpoint MUST declare Pydantic request and response models. Stored entities MUST NOT be
   accepted or returned directly.
 - Errors MUST use one consistent response shape. Status codes MUST distinguish invalid input
   (422), a disallowed action (403), a missing resource (404), and a state conflict (409).
@@ -90,8 +91,7 @@ replacing it requires a constitution amendment.
 
 ### VIII. Backend Enforces Business Rules
 
-- Every rule in Defined Business Rules MUST be enforced by the backend, in the service layer, with
-  database constraints as an additional safeguard where possible.
+- Every rule in Defined Business Rules MUST be enforced by the backend, in the service layer.
 - Frontend validation and hidden or disabled controls MAY improve usability but MUST NOT be the
   only enforcement.
 - A rejected request MUST leave stored data unchanged and return a clear error.
@@ -116,7 +116,7 @@ replacing it requires a constitution amendment.
 - Frontend code MUST pass TypeScript strict mode, linting, and formatting checks. Backend code
   MUST use type hints and pass linting, formatting, and type checks.
 - Duplicated business logic MUST be consolidated.
-- Configuration such as the database location and API base URL MUST NOT be hard-coded.
+- Configuration such as allowed frontend origins and the API base URL MUST NOT be hard-coded.
 - New dependencies and abstractions MUST serve a current requirement; speculative ones MUST NOT be
   added.
 
@@ -140,7 +140,7 @@ replacing it requires a constitution amendment.
 - Every business rule MUST have automated tests for the allowed case and, where the rule can be
   violated, the rejected case.
 - Every API endpoint MUST have tests for success and failure behavior, covering status codes,
-  response shape, and persisted effects.
+  response shape, and stored effects.
 - The critical workflow MUST be covered end to end at API level: enter a name, create a meeting
   with attendees, add and assign tasks, find them under another name, change status, and confirm
   that the creator sees the change.
@@ -179,14 +179,12 @@ entry screen and views opened from these destinations.
 |---------|----------|
 | Frontend | React with TypeScript |
 | Backend | Python with FastAPI and Pydantic |
-| Data access | SQLAlchemy, used only inside repositories |
-| Database | SQLite, file-based and local to the backend host |
-| Schema changes | Versioned migrations using Alembic |
+| Data storage | In memory in the backend process; no database |
 | Communication | REST APIs with JSON payloads |
-| Backend tests | pytest with FastAPI's test client and an isolated test database |
+| Backend tests | pytest with FastAPI's test client; a fresh store for each test |
 | Frontend tests | Vitest with React Testing Library |
 
-- SQLite foreign key enforcement MUST be enabled on every connection.
+- The backend MUST run as a single process, because each process would hold its own data.
 - Dependency versions MUST be pinned or locked.
 - Replacing any item in this table requires a constitution amendment.
 - Visual design follows the appearance requirements in the feature specification. Where any
@@ -220,4 +218,4 @@ entry screen and views opened from these destinations.
 - Compliance MUST be checked at planning and again during review of each change. Violations MUST
   be fixed before the change is considered complete.
 
-**Version**: 1.0.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 2.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28

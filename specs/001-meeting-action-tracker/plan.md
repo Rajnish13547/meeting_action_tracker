@@ -14,7 +14,7 @@ and tells the app which controls the current name
 may use, so rules are not re-implemented in the browser.
 
 The stack is React and FastAPI with an in-memory store, as the constitution requires. The
-frontend is deployed to Vercel and the backend to Render; see
+frontend and backend are both deployed to Render; see
 [research.md](research.md#0-technology-stack).
 
 ## Technical Context
@@ -153,8 +153,7 @@ flowchart LR
 ```
 
 In development the Vite server forwards `/api` to the backend on port 8000. When deployed, the
-frontend calls the backend's address from `VITE_API_BASE_URL`, and the backend allows that
-frontend origin (CORS).
+frontend host forwards `/api` to the backend in the same way.
 
 ## Frontend Design
 
@@ -349,10 +348,11 @@ Run instructions and scenarios: [quickstart.md](quickstart.md).
 
 | Part | Host | Settings |
 |------|------|----------|
-| Backend | Render web service, root `backend/` | `uv sync --frozen --no-dev`; start Uvicorn with one worker; `MAT_CORS_ORIGINS` = frontend URL |
-| Frontend | Vercel, root `frontend/` | Vite preset; `VITE_API_BASE_URL` = backend URL + `/api`; `vercel.json` serves the app for every path |
+| Backend | Render web service, root `backend/` | `uv sync --frozen --no-dev`; start Uvicorn with one worker |
+| Frontend | Render static site, root `frontend/` | `npm ci && npm run build`, publish `dist`; rewrite `/api/*` to the backend, then `/*` to `/index.html` |
 
-Render's free tier sleeps when idle; the next start has an empty store.
+A frontend hosted elsewhere can instead set `VITE_API_BASE_URL`, with its address listed in
+`MAT_CORS_ORIGINS`. Render's free tier sleeps when idle; the next start has an empty store.
 
 ## Complexity Tracking
 

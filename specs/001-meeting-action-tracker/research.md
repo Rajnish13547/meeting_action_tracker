@@ -187,11 +187,11 @@ modal dialog methods, so tests provide both.
 
 ## 17. Networking
 
-- **Decision**: Locally, the Vite server forwards `/api` to the backend, so one origin is used.
-  Deployed, the browser calls the backend directly and the backend allows only the origins listed
-  in `MAT_CORS_ORIGINS`.
-- **Rationale**: Neither address is hard-coded.
-- **Warning**: CORS is not security here; anyone can call the API under any name.
+- **Decision**: The browser calls `/api` on the frontend's own address. Locally the Vite server
+  forwards it to the backend; on Render a static-site rewrite does. A frontend that calls the
+  backend directly must be listed in `MAT_CORS_ORIGINS`.
+- **Rationale**: No address is built into the application.
+- **Warning**: Anyone who can reach the API can use it under any name.
 
 ## 18. Testing
 

@@ -79,7 +79,9 @@ the frontend, run `npm run dev -- --port <port>`.
 
 ## Deployment
 
-**Backend on Render** (Web Service, Python):
+Both parts run on Render.
+
+**Backend** (Web Service, Python):
 
 | Setting | Value |
 |---------|-------|
@@ -87,19 +89,27 @@ the frontend, run `npm run dev -- --port <port>`.
 | Build command | `uv sync --frozen --no-dev` |
 | Start command | `uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1` |
 | `PYTHON_VERSION` | `3.12.11` |
-| `MAT_CORS_ORIGINS` | The frontend address, such as `https://<project>.vercel.app` |
 
 Keep one worker: each process would hold its own data.
 
-**Frontend on Vercel:**
+**Frontend** (Static Site):
 
 | Setting | Value |
 |---------|-------|
 | Root directory | `frontend` |
-| Framework preset | Vite (build `npm run build`, output `dist`) |
-| `VITE_API_BASE_URL` | `https://<backend>.onrender.com/api` |
+| Build command | `npm ci && npm run build` |
+| Publish directory | `dist` |
+| `NODE_VERSION` | `24.14.1` |
 
-`VITE_API_BASE_URL` is read when the site is built, so redeploy after changing it.
+Add these rewrite rules, in this order:
+
+| Source | Destination |
+|--------|-------------|
+| `/api/*` | `https://<backend>.onrender.com/api/*` |
+| `/*` | `/index.html` |
+
+To host the frontend elsewhere instead, set `VITE_API_BASE_URL` to the backend's `/api` address when
+building, and list the frontend's address in the backend's `MAT_CORS_ORIGINS`.
 
 ### Using a second device
 

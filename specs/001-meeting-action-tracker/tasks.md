@@ -404,4 +404,4 @@ each story, or one takes US2 and US3 while the other takes US4.
 - [X] T152 Seed volume data through the API in `backend/scripts/seed_volume.py` per quickstart.md scenario 8
 - [X] T153 Add `frontend/vercel.json` and update `README.md` for in-memory data and Vercel and Render deployment per plan.md "Deployment"
 - [X] T154 Run all automated checks and the volume check on the new store
-
+- [X] T155 Keep the frontend on Render: update plan.md, research.md, and `README.md`, and remove `frontend/vercel.json` per plan.md "Deployment"

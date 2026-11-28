@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meeting Action Tracker — interactive mockup</title>
+<style>
+  :root{
+    --bg:#F3F5F9;
+    --surface:#FFFFFF;
+    --border:#E3E7F0;
+    --ink:#1D2433;
+    --ink-soft:#5B6478;
+    --ink-faint:#8A93A6;
+    --brand:#2C6E8E;
+    --brand-dark:#1F4F68;
+    --brand-tint:#E7F0F4;
+    --amber:#E08E3E;
+    --amber-tint:#FBEEE0;
+    --green:#3E8F6B;
+    --green-tint:#E6F3ED;
+    --indigo:#5A55C9;
+    --indigo-dark:#3F3B94;
+    --indigo-tint:#EBEAFB;
+    --rose:#D6407B;
+    --rose-dark:#A32F5E;
+    --rose-tint:#FBE7EF;
+    --gold:#BF8A1E;
+    --gold-dark:#8F6714;
+    --gold-tint:#FAF0DA;
+    --radius:14px;
+    --shadow: 0 1px 2px rgba(20,30,50,0.04), 0 6px 16px rgba(20,30,50,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg);
+    font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+  }
+  .hidden{display:none !important;}
+
+  /* ---- top bar ---- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 32px;background:var(--surface);border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;}
+  .mark{width:28px;height:28px;border-radius:8px;background:var(--brand);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;}
+  .nav{display:flex;gap:28px;}
+  .nav button{background:none;border:none;font:inherit;cursor:pointer;color:var(--ink-soft);
+    font-size:14.5px;font-weight:500;padding-bottom:4px;border-bottom:2px solid transparent;}
+  .nav button.active{color:var(--brand-dark);font-weight:700;border-bottom-color:var(--brand);}
+  .person{display:flex;align-items:center;gap:12px;}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--brand-tint);color:var(--brand-dark);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
+  .avatar.c-indigo{background:var(--indigo-tint);color:var(--indigo-dark);}
+  .avatar.c-rose{background:var(--rose-tint);color:var(--rose-dark);}
+  .avatar.c-gold{background:var(--gold-tint);color:var(--gold-dark);}
+  .person-name{font-size:14px;font-weight:600;}
+  .switch-link{background:none;border:none;color:var(--ink-faint);font-size:12.5px;text-decoration:underline;cursor:pointer;font-family:inherit;}
+
+  .content{padding:32px;max-width:1100px;margin:0 auto;}
+  .page-title{font-size:22px;font-weight:700;margin:0 0 4px 0;}
+  .page-sub{color:var(--ink-soft);font-size:14px;margin:0 0 24px 0;}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 20px;
+    border-radius:9px;font-size:14.5px;font-weight:600;border:none;cursor:pointer;font-family:inherit;}
+  .btn-primary{background:var(--brand);color:#fff;}
+  .btn-primary:hover{background:var(--brand-dark);}
+  .btn-ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border);}
+  .btn-ghost:hover{background:#F7F8FB;}
+  .btn-sm{padding:8px 14px;font-size:13px;}
+
+  .chip{display:inline-flex;align-items:center;padding:4px 11px;border-radius:20px;font-size:12.5px;font-weight:700;cursor:pointer;user-select:none;}
+  .chip-pending{background:var(--amber-tint);color:#9A5A16;}
+  .chip-progress{background:var(--brand-tint);color:var(--brand-dark);}
+  .chip-completed{background:var(--green-tint);color:#276847;}
+
+  label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;}
+  input[type=text],select{width:100%;padding:11px 13px;border-radius:9px;border:1px solid var(--border);
+    font-size:14.5px;color:var(--ink);background:#FBFCFE;font-family:inherit;}
+
+  /* ---- name entry ---- */
+  #view-name-entry{min-height:calc(100vh - 0px);display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(90,85,201,0.16) 0%, rgba(90,85,201,0) 42%),
+      radial-gradient(circle at 88% 14%, rgba(214,64,123,0.14) 0%, rgba(214,64,123,0) 40%),
+      radial-gradient(circle at 90% 88%, rgba(191,138,30,0.14) 0%, rgba(191,138,30,0) 40%),
+      radial-gradient(circle at 8% 86%, rgba(44,110,142,0.12) 0%, rgba(44,110,142,0) 40%),
+      linear-gradient(180deg,#F6F7FB 0%,#EEF1F6 100%);}
+  .name-panel{width:400px;text-align:center;padding:44px 40px;position:relative;z-index:2;}
+  .mark-lg{width:52px;height:52px;border-radius:14px;
+    background:linear-gradient(135deg,var(--brand) 0%,var(--indigo) 100%);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;margin:0 auto 18px;
+    box-shadow:0 8px 20px rgba(90,85,201,0.25);}
+  .name-panel h1{font-size:22px;margin:0 0 6px;}
+  .name-panel .sub{color:var(--ink-soft);font-size:14px;margin:0 0 28px;}
+  .name-panel .field{text-align:left;margin-bottom:18px;}
+  .people-row{display:flex;justify-content:center;gap:8px;margin-top:18px;flex-wrap:wrap;}
+  .people-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 6px;border-radius:20px;
+    font-size:12.5px;font-weight:700;border:none;cursor:pointer;font-family:inherit;}
+  .people-chip .dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;}
+  .hint{color:var(--ink-faint);font-size:12px;margin-top:14px;}
+
+  /* ---- calendar ---- */
+  .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px;}
+  .month-nav{display:flex;align-items:center;gap:14px;font-weight:700;font-size:16px;}
+  .cal{border-collapse:collapse;width:100%;table-layout:fixed;}
+  .cal th{background:#FBFCFE;color:var(--ink-soft);font-size:12px;font-weight:700;padding:10px;
+    text-align:center;border:1px solid var(--border);}
+  .cal td{background:#fff;height:92px;padding:8px;vertical-align:top;border:1px solid var(--border);cursor:pointer;}
+  .cal td:hover{background:#FBFCFE;}
+  .cal td .n{font-size:13px;color:var(--ink-soft);font-weight:600;}
+  .cal td.today{background:var(--brand-tint);}
+  .cal td.today .n{color:var(--brand-dark);}
+  .cal td.other{color:#C9CFDB;cursor:default;}
+  .cal td.other:hover{background:#fff;}
+  .cal td.other .n{color:#C9CFDB;}
+  .meet-pill{margin-top:6px;background:var(--brand-tint);color:var(--brand-dark);font-size:10.5px;
+    font-weight:700;padding:3px 6px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .meet-pill:hover{background:#D8E6EC;}
+  .meet-pill.c-indigo{background:var(--indigo-tint);color:var(--indigo-dark);}
+  .meet-pill.c-rose{background:var(--rose-tint);color:var(--rose-dark);}
+  .meet-pill.c-gold{background:var(--gold-tint);color:var(--gold-dark);}
+
+  /* ---- modal ---- */
+  .overlay{position:fixed;inset:0;background:rgba(20,30,50,0.4);display:flex;align-items:center;
+    justify-content:center;z-index:50;}
+  .modal{width:460px;padding:30px;max-height:85vh;overflow:auto;}
+  .modal h2{margin:0 0 20px;font-size:19px;}
+  .modal .field{margin-bottom:18px;}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .tag{background:var(--brand-tint);color:var(--brand-dark);font-size:13px;font-weight:700;
+    padding:6px 12px;border-radius:20px;display:flex;align-items:center;gap:6px;}
+  .tag .x{cursor:pointer;opacity:.6;font-weight:700;}
+  .tag .x:hover{opacity:1;}
+  .add-name-row{display:flex;gap:6px;align-items:center;}
+  .add-name-row input{width:140px;padding:6px 10px;font-size:13px;}
+  .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:8px;}
+
+  /* ---- meeting details ---- */
+  .meeting-head{padding:24px;margin-bottom:20px;}
+  .attendees-row{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap;}
+  .att-avatar{width:26px;height:26px;border-radius:50%;background:var(--brand-tint);color:var(--brand-dark);
+    font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;
+    border:2px solid #fff;margin-left:-8px;}
+  .att-avatar:first-child{margin-left:0;}
+  .att-avatar.c-indigo{background:var(--indigo-tint);color:var(--indigo-dark);}
+  .att-avatar.c-rose{background:var(--rose-tint);color:var(--rose-dark);}
+  .att-avatar.c-gold{background:var(--gold-tint);color:var(--gold-dark);}
+  .task-row{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;
+    border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap;}
+  .task-row:last-child{border-bottom:none;}
+  .task-left{display:flex;flex-direction:column;}
+  .task-title{font-weight:600;font-size:14.5px;}
+  .task-person{color:var(--ink-soft);font-size:12.5px;margin-top:2px;}
+  .task-head-row{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;
+    border-bottom:1px solid var(--border);}
+  .add-task-form{padding:18px 22px;border-bottom:1px solid var(--border);background:#FBFCFE;
+    display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;}
+  .add-task-form .field{flex:1;min-width:180px;margin-bottom:0;}
+
+  /* ---- my tasks kanban ---- */
+  .board{display:flex;gap:18px;align-items:flex-start;}
+  .col{flex:1;min-width:0;}
+  .colwrap{background:#EEF1F6;border-radius:14px;padding:14px;min-height:200px;}
+  .col-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:700;font-size:13.5px;}
+  .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .task-card{background:#fff;border:1px solid var(--border);border-radius:11px;padding:14px 16px;
+    margin-bottom:12px;box-shadow:var(--shadow);cursor:grab;}
+  .task-card.dragging{opacity:.4;}
+  .task-card .t{font-weight:600;font-size:14px;margin-bottom:4px;}
+  .task-card .m{color:var(--ink-soft);font-size:12px;}
+  .colwrap.dragover{background:#E2E9F3;}
+  .empty-hint{color:var(--ink-faint);font-size:12.5px;text-align:center;padding:20px 6px;}
+
+  /* ---- previous meetings ---- */
+  .meet-row{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;
+    border-bottom:1px solid var(--border);cursor:pointer;}
+  .meet-row:hover{background:#FBFCFE;}
+  .meet-row:last-child{border-bottom:none;}
+  .meet-left{display:flex;align-items:center;gap:16px;}
+  .meet-icon{width:40px;height:40px;border-radius:10px;background:var(--brand-tint);color:var(--brand-dark);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;}
+  .meet-icon.c-indigo{background:var(--indigo-tint);color:var(--indigo-dark);}
+  .meet-icon.c-rose{background:var(--rose-tint);color:var(--rose-dark);}
+  .meet-icon.c-gold{background:var(--gold-tint);color:var(--gold-dark);}
+  .meet-title{font-weight:600;font-size:14.5px;}
+  .meet-date{color:var(--ink-soft);font-size:12.5px;margin-top:2px;}
+  .task-count{color:var(--ink-soft);font-size:13px;font-weight:600;}
+
+  @media (max-width:720px){
+    .board{flex-direction:column;}
+    .content{padding:18px;}
+    .nav{gap:16px;}
+    .topbar{padding:14px 16px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAME ENTRY ================= -->
+<div id="view-name-entry">
+  <div class="name-panel card">
+    <div class="mark-lg">M</div>
+    <h1>Welcome to Meeting Action Tracker</h1>
+    <p class="sub">Enter your name to see your meetings and tasks</p>
+    <div class="field">
+      <label>Your name</label>
+      <input type="text" id="name-input" placeholder="e.g. Sheba" onkeydown="if(event.key==='Enter')enterName()">
+    </div>
+    <button class="btn btn-primary" style="width:100%;background:linear-gradient(135deg,var(--brand) 0%,var(--indigo) 100%);" onclick="enterName()">Continue</button>
+    <p style="color:var(--ink-faint);font-size:12px;margin-top:20px;margin-bottom:0;">
+      No password needed — Meeting Action Tracker uses your name to find your meetings and tasks.
+    </p>
+    <div class="people-row">
+      <button class="people-chip" style="background:var(--indigo-tint);color:var(--indigo-dark);" onclick="quickName('Sheba')"><span class="dot" style="background:var(--indigo);">S</span>Sheba</button>
+      <button class="people-chip" style="background:var(--rose-tint);color:var(--rose-dark);" onclick="quickName('Rahul')"><span class="dot" style="background:var(--rose);">R</span>Rahul</button>
+      <button class="people-chip" style="background:var(--gold-tint);color:var(--gold-dark);" onclick="quickName('John')"><span class="dot" style="background:var(--gold);">J</span>John</button>
+    </div>
+    <p class="hint">Try any of these names, or type your own, to see the shared workspace.</p>
+  </div>
+</div>
+
+<!-- ================= APP SHELL ================= -->
+<div id="app-shell" class="hidden">
+  <div class="topbar">
+    <div class="brand"><div class="mark">M</div>Meeting Action Tracker</div>
+    <div class="nav">
+      <button id="nav-calendar" onclick="showView('calendar')">Calendar</button>
+      <button id="nav-mytasks" onclick="showView('mytasks')">My Tasks</button>
+      <button id="nav-previous" onclick="showView('previous')">Previous Meetings</button>
+    </div>
+    <div class="person">
+      <div class="avatar" id="topbar-avatar">?</div>
+      <div>
+        <div class="person-name" id="topbar-name">—</div>
+        <button class="switch-link" onclick="switchPerson()">Not you? Switch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---- Calendar ---- -->
+  <div id="view-calendar" class="content hidden">
+    <div class="toolbar">
+      <div>
+        <h1 class="page-title" style="margin-bottom:0;">Shared Calendar</h1>
+        <p class="page-sub" style="margin-bottom:0;">Everyone sees the same calendar</p>
+      </div>
+      <div class="month-nav">September 2026
+        <button class="btn btn-primary" onclick="openCreateMeeting(null)">+ New Meeting</button>
+      </div>
+    </div>
+    <table class="cal" id="calendar-grid">
+      <thead><tr><th>SUN</th><th>MON</th><th>TUE</th><th>WED</th><th>THU</th><th>FRI</th><th>SAT</th></tr></thead>
+      <tbody id="calendar-body"></tbody>
+    </table>
+  </div>
+
+  <!-- ---- Meeting Details ---- -->
+  <div id="view-meeting" class="content hidden">
+    <button class="switch-link" style="margin-bottom:14px;" onclick="showView('calendar')">&larr; Back to calendar</button>
+    <div class="card meeting-head">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h1 class="page-title" id="meeting-title-h">—</h1>
+          <p class="page-sub" style="margin-bottom:0;" id="meeting-date-p">—</p>
+        </div>
+        <span class="chip chip-progress" id="meeting-task-count">0 tasks</span>
+      </div>
+      <div class="attendees-row" id="meeting-attendees"></div>
+    </div>
+    <div class="card">
+      <div class="task-head-row">
+        <h3 style="margin:0;font-size:15px;">Tasks</h3>
+        <button class="btn btn-primary btn-sm" onclick="toggleAddTask()">+ Add Task</button>
+      </div>
+      <div class="add-task-form hidden" id="add-task-form">
+        <div class="field">
+          <label>Task title</label>
+          <input type="text" id="new-task-title" placeholder="e.g. Prepare presentation">
+        </div>
+        <div class="field" style="max-width:160px;">
+          <label>Assign to</label>
+          <select id="new-task-assignee"></select>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addTask()">Add Task</button>
+      </div>
+      <div id="meeting-tasks-list"></div>
+    </div>
+  </div>
+
+  <!-- ---- My Tasks ---- -->
+  <div id="view-mytasks" class="content hidden">
+    <h1 class="page-title">My Tasks</h1>
+    <p class="page-sub" id="mytasks-sub">Tasks assigned to you, across all meetings</p>
+    <div class="board">
+      <div class="col">
+        <div class="colwrap" data-status="Pending" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+          <div class="col-head"><span class="dot" style="background:var(--amber);"></span>TO DO</div>
+          <div class="col-cards" id="col-Pending"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="colwrap" data-status="In Progress" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+          <div class="col-head"><span class="dot" style="background:var(--brand);"></span>IN PROGRESS</div>
+          <div class="col-cards" id="col-In Progress"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="colwrap" data-status="Completed" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+          <div class="col-head"><span class="dot" style="background:var(--green);"></span>COMPLETED</div>
+          <div class="col-cards" id="col-Completed"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---- Previous Meetings ---- -->
+  <div id="view-previous" class="content hidden">
+    <h1 class="page-title">Previous Meetings</h1>
+    <p class="page-sub">Every meeting stored in the shared workspace</p>
+    <div class="card" id="previous-list"></div>
+  </div>
+</div>
+
+<!-- ---- Create Meeting Modal ---- -->
+<div id="create-modal" class="overlay hidden">
+  <div class="modal card">
+    <h2>Create Meeting</h2>
+    <div class="field"><label>Meeting title</label><input type="text" id="cm-title" placeholder="e.g. Project Discussion"></div>
+    <div class="field"><label>Date</label><input type="text" id="cm-date" placeholder="e.g. 10 September 2026"></div>
+    <div class="field">
+      <label>Attendees</label>
+      <div class="tags" id="cm-tags"></div>
+      <div class="add-name-row" style="margin-top:10px;">
+        <input type="text" id="cm-add-name" placeholder="Add a name" onkeydown="if(event.key==='Enter'){addAttendeeTag();event.preventDefault();}">
+        <button class="btn btn-ghost btn-sm" onclick="addAttendeeTag()">Add</button>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="btn btn-ghost" onclick="closeCreateMeeting()">Cancel</button>
+      <button class="btn btn-primary" onclick="createMeeting()">Create Meeting</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ SHARED IN-MEMORY WORKSPACE (simulates one backend everyone uses) ============ */
+let meetings = [
+  { id:'M001', title:'Project Discussion', date:'10 September 2026', day:10, createdBy:'Sheba',
+    attendees:['Sheba','Rahul','John'],
+    tasks:[
+      { id:'T1', title:'Prepare presentation', assignedTo:'Rahul', status:'Pending' },
+      { id:'T2', title:'Design document', assignedTo:'Sheba', status:'In Progress' },
+      { id:'T3', title:'Review presentation', assignedTo:'John', status:'Completed' }
+    ]},
+  { id:'M002', title:'Sprint Planning', date:'7 September 2026', day:7, createdBy:'Rahul',
+    attendees:['Sheba','Rahul'],
+    tasks:[
+      { id:'T4', title:'Book meeting room', assignedTo:'Rahul', status:'Pending' },
+      { id:'T5', title:'Team review', assignedTo:'Rahul', status:'Completed' }
+    ]},
+  { id:'M003', title:'Design Review', date:'28 August 2026', day:28, createdBy:'John',
+    attendees:['John','Rahul'],
+    tasks:[
+      { id:'T6', title:'Update timeline', assignedTo:'Rahul', status:'In Progress' },
+      { id:'T7', title:'Share notes', assignedTo:'John', status:'Completed' }
+    ]}
+];
+let taskSeq = 8;
+
+let currentPerson = null;
+let openMeetingId = null;
+let createMeetingAttendees = [];
+let dragTaskId = null;
+
+/* ============ NAME ENTRY ============ */
+function quickName(name){
+  document.getElementById('name-input').value = name;
+  enterName();
+}
+function enterName(){
+  const val = document.getElementById('name-input').value.trim();
+  if(!val){ document.getElementById('name-input').focus(); return; }
+  currentPerson = val;
+  document.getElementById('view-name-entry').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  document.getElementById('topbar-name').textContent = currentPerson;
+  document.getElementById('topbar-avatar').textContent = currentPerson.charAt(0).toUpperCase();
+  document.getElementById('topbar-avatar').className = 'avatar ' + colorFor(currentPerson);
+  showView('calendar');
+}
+function switchPerson(){
+  currentPerson = null;
+  openMeetingId = null;
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('view-name-entry').classList.remove('hidden');
+  document.getElementById('name-input').value = '';
+  document.getElementById('name-input').focus();
+}
+
+/* ============ NAV / VIEWS ============ */
+function showView(name){
+  ['calendar','meeting','mytasks','previous'].forEach(v=>{
+    document.getElementById('view-'+v).classList.add('hidden');
+  });
+  document.getElementById('nav-calendar').classList.remove('active');
+  document.getElementById('nav-mytasks').classList.remove('active');
+  document.getElementById('nav-previous').classList.remove('active');
+
+  if(name==='calendar'){ renderCalendar(); document.getElementById('nav-calendar').classList.add('active'); }
+  if(name==='mytasks'){ renderMyTasks(); document.getElementById('nav-mytasks').classList.add('active'); }
+  if(name==='previous'){ renderPrevious(); document.getElementById('nav-previous').classList.add('active'); }
+  if(name==='meeting'){ renderMeeting(); }
+  document.getElementById('view-'+name).classList.remove('hidden');
+}
+
+/* ============ CALENDAR ============ */
+function renderCalendar(){
+  const body = document.getElementById('calendar-body');
+  body.innerHTML = '';
+  // Sept 2026 starts on a Tuesday; 30 days. Show Aug 30-31 leading, Oct 1-3 trailing.
+  const weeks = [
+    [{d:30,m:'other'},{d:31,m:'other'},{d:1},{d:2},{d:3},{d:4},{d:5}],
+    [{d:6},{d:7},{d:8},{d:9},{d:10},{d:11},{d:12}],
+    [{d:13},{d:14},{d:15},{d:16},{d:17},{d:18},{d:19}],
+    [{d:20},{d:21},{d:22},{d:23},{d:24},{d:25},{d:26}],
+    [{d:27},{d:28},{d:29},{d:30},{d:1,m:'other'},{d:2,m:'other'},{d:3,m:'other'}]
+  ];
+  weeks.forEach(week=>{
+    const tr = document.createElement('tr');
+    week.forEach(cellInfo=>{
+      const td = document.createElement('td');
+      const isOther = cellInfo.m === 'other';
+      if(isOther) td.classList.add('other');
+      if(!isOther && cellInfo.d === 10) td.classList.add('today');
+      const dayMeetings = isOther ? [] : meetings.filter(m=>m.day===cellInfo.d && personSeesMeeting(m));
+      let html = '<div class="n">'+cellInfo.d+'</div>';
+      dayMeetings.forEach(m=>{
+        html += '<div class="meet-pill '+colorFor(m.createdBy)+'" onclick="event.stopPropagation();openMeeting(\''+m.id+'\')">'+escapeHtml(m.title)+'</div>';
+      });
+      td.innerHTML = html;
+      if(!isOther){
+        td.onclick = () => openCreateMeeting(cellInfo.d);
+      }
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+function personSeesMeeting(m){
+  return m.attendees.includes(currentPerson) || m.createdBy === currentPerson;
+}
+
+/* ============ CREATE MEETING ============ */
+function openCreateMeeting(day){
+  createMeetingAttendees = [currentPerson];
+  document.getElementById('cm-title').value = '';
+  document.getElementById('cm-date').value = day ? day + ' September 2026' : '';
+  document.getElementById('cm-add-name').value = '';
+  renderCmTags();
+  document.getElementById('create-modal').classList.remove('hidden');
+}
+function closeCreateMeeting(){
+  document.getElementById('create-modal').classList.add('hidden');
+}
+function renderCmTags(){
+  const wrap = document.getElementById('cm-tags');
+  wrap.innerHTML = '';
+  createMeetingAttendees.forEach(name=>{
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.innerHTML = escapeHtml(name)+' <span class="x" onclick="removeAttendeeTag(\''+name+'\')">&times;</span>';
+    wrap.appendChild(tag);
+  });
+}
+function addAttendeeTag(){
+  const input = document.getElementById('cm-add-name');
+  const val = input.value.trim();
+  if(val && !createMeetingAttendees.includes(val)){
+    createMeetingAttendees.push(val);
+    renderCmTags();
+  }
+  input.value = '';
+  input.focus();
+}
+function removeAttendeeTag(name){
+  createMeetingAttendees = createMeetingAttendees.filter(n=>n!==name);
+  renderCmTags();
+}
+function createMeeting(){
+  const title = document.getElementById('cm-title').value.trim();
+  const date = document.getElementById('cm-date').value.trim();
+  if(!title || !date){ alert('Please enter a meeting title and date.'); return; }
+  const dayMatch = date.match(/^(\d+)/);
+  const day = dayMatch ? parseInt(dayMatch[1],10) : null;
+  const id = 'M' + String(Math.floor(Math.random()*9000)+1000);
+  meetings.unshift({
+    id, title, date, day, createdBy: currentPerson,
+    attendees: createMeetingAttendees.length ? createMeetingAttendees : [currentPerson],
+    tasks: []
+  });
+  closeCreateMeeting();
+  openMeetingId = id;
+  showView('meeting');
+}
+
+/* ============ MEETING DETAILS ============ */
+function openMeeting(id){
+  openMeetingId = id;
+  showView('meeting');
+}
+function renderMeeting(){
+  const m = meetings.find(x=>x.id===openMeetingId);
+  if(!m){ showView('calendar'); return; }
+  document.getElementById('meeting-title-h').textContent = m.title;
+  document.getElementById('meeting-date-p').textContent = m.date;
+  document.getElementById('meeting-task-count').textContent = m.tasks.length + (m.tasks.length===1?' task':' tasks');
+  const attWrap = document.getElementById('meeting-attendees');
+  attWrap.innerHTML = m.attendees.map(a=>'<div class="att-avatar '+colorFor(a)+'">'+escapeHtml(a.charAt(0).toUpperCase())+'</div>').join('')
+    + '<span style="margin-left:10px;color:var(--ink-soft);font-size:13px;">'+m.attendees.map(escapeHtml).join(' &bull; ')+'</span>';
+
+  const assigneeSel = document.getElementById('new-task-assignee');
+  assigneeSel.innerHTML = m.attendees.map(a=>'<option value="'+escapeAttr(a)+'">'+escapeHtml(a)+'</option>').join('');
+
+  const list = document.getElementById('meeting-tasks-list');
+  if(m.tasks.length===0){
+    list.innerHTML = '<div class="empty-hint" style="padding:28px;">No tasks yet. Use "+ Add Task" to create one.</div>';
+  } else {
+    list.innerHTML = m.tasks.map(t=>{
+      const chipClass = t.status==='Pending' ? 'chip-pending' : (t.status==='In Progress' ? 'chip-progress' : 'chip-completed');
+      return '<div class="task-row">'+
+        '<div class="task-left"><div class="task-title">'+escapeHtml(t.title)+'</div>'+
+        '<div class="task-person">Assigned to '+escapeHtml(t.assignedTo)+'</div></div>'+
+        '<span class="chip '+chipClass+'" onclick="cycleTaskStatus(\''+m.id+'\',\''+t.id+'\')" title="Click to change status">'+statusLabel(t.status)+'</span>'+
+        '</div>';
+    }).join('');
+  }
+  document.getElementById('add-task-form').classList.add('hidden');
+}
+function toggleAddTask(){
+  document.getElementById('add-task-form').classList.toggle('hidden');
+  document.getElementById('new-task-title').focus();
+}
+function addTask(){
+  const m = meetings.find(x=>x.id===openMeetingId);
+  const title = document.getElementById('new-task-title').value.trim();
+  const assignee = document.getElementById('new-task-assignee').value;
+  if(!title){ return; }
+  m.tasks.push({ id:'T'+(taskSeq++), title, assignedTo:assignee, status:'Pending' });
+  document.getElementById('new-task-title').value = '';
+  renderMeeting();
+}
+function cycleTaskStatus(meetingId, taskId){
+  const m = meetings.find(x=>x.id===meetingId);
+  const t = m.tasks.find(x=>x.id===taskId);
+  const order = ['Pending','In Progress','Completed'];
+  t.status = order[(order.indexOf(t.status)+1) % order.length];
+  renderMeeting();
+}
+
+/* ============ MY TASKS (kanban, drag & drop) ============ */
+function myTasks(){
+  const out = [];
+  meetings.forEach(m=>{
+    m.tasks.forEach(t=>{
+      if(t.assignedTo === currentPerson) out.push({ meetingTitle:m.title, meetingId:m.id, ...t });
+    });
+  });
+  return out;
+}
+function renderMyTasks(){
+  document.getElementById('mytasks-sub').textContent = 'Tasks assigned to ' + currentPerson + ', across all meetings';
+  const tasks = myTasks();
+  ['Pending','In Progress','Completed'].forEach(status=>{
+    const col = document.getElementById('col-'+status);
+    const list = tasks.filter(t=>t.status===status);
+    if(list.length===0){
+      col.innerHTML = '<div class="empty-hint">No tasks</div>';
+    } else {
+      col.innerHTML = list.map(t=>
+        '<div class="task-card" draggable="true" data-task-id="'+t.id+'" data-meeting-id="'+t.meetingId+'" '+
+        'ondragstart="onDragStart(event)" onclick="openMeeting(\''+t.meetingId+'\')">'+
+        '<div class="t">'+escapeHtml(t.title)+'</div><div class="m">'+escapeHtml(t.meetingTitle)+'</div></div>'
+      ).join('');
+    }
+  });
+}
+function onDragStart(e){
+  dragTaskId = e.target.getAttribute('data-task-id');
+  dragMeetingId = e.target.getAttribute('data-meeting-id');
+  e.target.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onDragOver(e){
+  e.preventDefault();
+  e.currentTarget.classList.add('dragover');
+}
+function onDragLeave(e){
+  e.currentTarget.classList.remove('dragover');
+}
+function onDrop(e){
+  e.preventDefault();
+  e.currentTarget.classList.remove('dragover');
+  const newStatus = e.currentTarget.getAttribute('data-status');
+  const m = meetings.find(x=>x.id===dragMeetingId);
+  if(m){
+    const t = m.tasks.find(x=>x.id===dragTaskId);
+    if(t) t.status = newStatus;
+  }
+  renderMyTasks();
+}
+
+/* ============ PREVIOUS MEETINGS ============ */
+function renderPrevious(){
+  const wrap = document.getElementById('previous-list');
+  const visible = meetings.filter(personSeesMeeting);
+  if(visible.length===0){
+    wrap.innerHTML = '<div class="empty-hint" style="padding:28px;">No meetings yet.</div>';
+    return;
+  }
+  wrap.innerHTML = visible.map(m=>
+    '<div class="meet-row" onclick="openMeeting(\''+m.id+'\')">'+
+    '<div class="meet-left"><div class="meet-icon '+colorFor(m.createdBy)+'">'+ (m.day||'—') +'</div>'+
+    '<div><div class="meet-title">'+escapeHtml(m.title)+'</div><div class="meet-date">'+escapeHtml(m.date)+'</div></div></div>'+
+    '<span class="task-count">'+m.tasks.length+(m.tasks.length===1?' task':' tasks')+'</span>'+
+    '</div>'
+  ).join('');
+}
+
+/* ============ helpers ============ */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(str){ return escapeHtml(str); }
+function statusLabel(status){ return status === 'Pending' ? 'To Do' : status; }
+const PERSON_COLORS = ['c-indigo','c-rose','c-gold'];
+function colorFor(name){
+  let hash = 0;
+  for(let i=0;i<name.length;i++){ hash = (hash*31 + name.charCodeAt(i)) >>> 0; }
+  return PERSON_COLORS[hash % PERSON_COLORS.length];
+}
+
+document.getElementById('name-input').focus();
+</script>
+</body>
+</html>
